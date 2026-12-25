@@ -1,0 +1,25 @@
+# Secrets & local environment
+backend/.env
+local.properties
+*.jks
+*.keystore
+
+# Node.js
+backend/node_modules/
+npm-debug.log*
+
+# Android / Gradle build outputs
+.gradle/
+build/
+app/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE / OS
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
