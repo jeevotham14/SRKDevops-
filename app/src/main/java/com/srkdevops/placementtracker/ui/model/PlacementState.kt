@@ -448,6 +448,12 @@ class PlacementAppState(
         refreshAll()
     }
 
+    private fun JSONObject.safeString(key: String): String {
+        if (isNull(key)) return ""
+        val value = optString(key, "")
+        return if (value.equals("null", ignoreCase = true)) "" else value
+    }
+
     suspend fun fetchChat() {
         val res = api.get("/api/chat")
         chatMemberCount = res.optInt("memberCount", 1)
@@ -456,7 +462,7 @@ class PlacementAppState(
             if (arr != null) {
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
-                    val senderName = o.getString("senderName")
+                    val senderName = o.safeString("senderName").ifBlank { "Member" }
                     val palette = AvatarPalette.pairs[Math.abs(senderName.hashCode()) % AvatarPalette.pairs.size]
                     val initials = senderName.split(" ")
                         .filter { it.isNotBlank() }
@@ -464,8 +470,6 @@ class PlacementAppState(
                         .map { it.first().uppercaseChar() }
                         .joinToString("")
                         .ifBlank { "?" }
-                    val attachName = o.optString("attachmentName", "")
-                    val attachSize = o.optString("attachmentSize", "")
                     add(
                         ChatMessage(
                             id = o.getLong("id"),
@@ -473,12 +477,10 @@ class PlacementAppState(
                             senderInitials = initials,
                             senderColor = palette.second,
                             senderBg = palette.first,
-                            text = o.optString("text", ""),
-                            time = o.optString("time", ""),
+                            text = o.safeString("text"),
+                            time = o.safeString("time"),
                             isMine = o.optBoolean("isMine", false),
-                            attachment = if (attachName.isNotBlank()) {
-                                ChatAttachment(attachName, attachSize.ifBlank { "File" })
-                            } else null
+                            attachment = null
                         )
                     )
                 }

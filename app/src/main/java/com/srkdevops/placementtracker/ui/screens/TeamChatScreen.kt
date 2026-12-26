@@ -1,7 +1,6 @@
 package com.srkdevops.placementtracker.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -35,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,8 +47,6 @@ import com.srkdevops.placementtracker.ui.theme.BlueAccent
 import com.srkdevops.placementtracker.ui.theme.CardBorder
 import com.srkdevops.placementtracker.ui.theme.CardWhite
 import com.srkdevops.placementtracker.ui.theme.ChatSentGreen
-import com.srkdevops.placementtracker.ui.theme.RedAccent
-import com.srkdevops.placementtracker.ui.theme.RedSoft
 import com.srkdevops.placementtracker.ui.theme.TextMuted
 import com.srkdevops.placementtracker.ui.theme.TextPrimary
 import com.srkdevops.placementtracker.ui.theme.TextSecondary
@@ -90,7 +85,6 @@ fun TeamChatScreen(
             ChatInputFooter(
                 messageText = draftMessage,
                 onMessageChange = { draftMessage = it },
-                onAttachClick = { onActionFeedback("Real-time text messages enabled") },
                 onSendClick = {
                     val text = draftMessage.trim()
                     if (text.isNotBlank()) {
@@ -234,48 +228,6 @@ private fun ChatBubbleRow(message: ChatMessage) {
                             fontSize = 14.sp,
                             lineHeight = 19.sp
                         )
-                    }
-                    if (message.attachment != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = AppBackground,
-                            border = BorderStroke(1.dp, CardBorder)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(RedSoft),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PictureAsPdf,
-                                        contentDescription = "PDF",
-                                        tint = RedAccent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = message.attachment.fileName,
-                                        color = TextPrimary,
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Text(
-                                        text = message.attachment.fileSize,
-                                        color = TextMuted,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                        }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(

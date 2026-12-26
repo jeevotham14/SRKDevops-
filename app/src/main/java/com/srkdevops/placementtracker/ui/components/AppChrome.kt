@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Groups
@@ -470,7 +469,6 @@ fun PrimaryActionFooter(
 fun ChatInputFooter(
     messageText: String,
     onMessageChange: (String) -> Unit,
-    onAttachClick: () -> Unit,
     onSendClick: () -> Unit
 ) {
     Surface(
@@ -518,15 +516,6 @@ fun ChatInputFooter(
                         focusedTextColor = TextPrimary,
                         unfocusedTextColor = TextPrimary
                     ),
-                    trailingIcon = {
-                        IconButton(onClick = onAttachClick) {
-                            Icon(
-                                imageVector = Icons.Default.AttachFile,
-                                contentDescription = "Attach file",
-                                tint = TextSecondary
-                            )
-                        }
-                    },
                     modifier = Modifier.weight(1f)
                 )
 
