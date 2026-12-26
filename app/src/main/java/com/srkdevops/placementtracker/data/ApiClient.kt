@@ -86,7 +86,7 @@ class ApiClient(private val sessionStore: SecureSessionStore) {
 
     fun connectWebSocket(
         token: String,
-        onEvent: (String) -> Unit,
+        onMessage: (JSONObject) -> Unit,
         onStateChanged: (Boolean) -> Unit
     ): WebSocket {
         val httpBase = baseUrl()
@@ -105,9 +105,9 @@ class ApiClient(private val sessionStore: SecureSessionStore) {
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
-                val type = runCatching { JSONObject(text).optString("type") }.getOrDefault("")
-                if (type.isNotBlank()) {
-                    onEvent(type)
+                val json = runCatching { JSONObject(text) }.getOrNull() ?: return
+                if (json.optString("type").isNotBlank()) {
+                    onMessage(json)
                 }
             }
 

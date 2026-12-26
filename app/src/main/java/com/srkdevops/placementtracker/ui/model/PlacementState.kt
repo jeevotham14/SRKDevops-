@@ -1,5 +1,6 @@
 package com.srkdevops.placementtracker.ui.model
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
@@ -7,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.srkdevops.placementtracker.data.ApiClient
 import com.srkdevops.placementtracker.data.ApiException
+import com.srkdevops.placementtracker.data.GroupVoiceCallEngine
 import com.srkdevops.placementtracker.data.SecureSessionStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,6 +19,7 @@ import okhttp3.WebSocket
 import org.json.JSONObject
 
 class PlacementAppState(
+    context: Context,
     private val sessionStore: SecureSessionStore,
     private val api: ApiClient,
     private val scope: CoroutineScope
@@ -49,9 +52,30 @@ class PlacementAppState(
     val companyCalls = mutableStateListOf<CompanyCall>()
     val hrContacts = mutableStateListOf<HrContact>()
     val chatMessages = mutableStateListOf<ChatMessage>()
+    val voiceCallParticipants = mutableStateListOf<VoiceParticipant>()
+
+    var isVoiceCallActive by mutableStateOf(false)
+        private set
+
+    var isInVoiceCall by mutableStateOf(false)
+        private set
+
+    var isMicMuted by mutableStateOf(false)
+        private set
+
+    var isSpeakerOn by mutableStateOf(true)
+        private set
+
+    var voiceCallDurationSeconds by mutableIntStateOf(0)
+        private set
 
     private var webSocket: WebSocket? = null
     private var reconnectJob: Job? = null
+    private var callTimerJob: Job? = null
+
+    private val voiceEngine = GroupVoiceCallEngine(context) { json ->
+        webSocket?.send(json.toString()) == true
+    }
 
     fun updateServerUrl(url: String) {
         sessionStore.saveServerUrl(url)
@@ -136,6 +160,7 @@ class PlacementAppState(
     }
 
     fun logout() {
+        leaveVoiceCall()
         reconnectJob?.cancel()
         webSocket?.close(1000, "Logout")
         webSocket = null
@@ -148,6 +173,72 @@ class PlacementAppState(
         companyCalls.clear()
         hrContacts.clear()
         chatMessages.clear()
+        voiceCallParticipants.clear()
+        isVoiceCallActive = false
+    }
+
+    fun joinVoiceCall(): Boolean {
+        if (currentUser == null) return false
+        if (isInVoiceCall) return true
+        if (!isLiveConnected || webSocket == null) {
+            val token = sessionStore.getToken()
+            if (!token.isNullOrBlank()) {
+                connectRealtime(token)
+            }
+        }
+        val started = voiceEngine.start(initialMuted = false, initialSpeaker = isSpeakerOn)
+        if (!started) return false
+
+        isMicMuted = false
+        isInVoiceCall = true
+        voiceCallDurationSeconds = 0
+        callTimerJob?.cancel()
+        callTimerJob = scope.launch {
+            while (isInVoiceCall) {
+                delay(1000)
+                voiceCallDurationSeconds += 1
+            }
+        }
+        webSocket?.send(
+            JSONObject()
+                .put("type", "VOICE_JOIN")
+                .put("muted", false)
+                .toString()
+        )
+        return true
+    }
+
+    fun leaveVoiceCall() {
+        if (!isInVoiceCall) {
+            voiceEngine.stop()
+            return
+        }
+        isInVoiceCall = false
+        callTimerJob?.cancel()
+        callTimerJob = null
+        voiceCallDurationSeconds = 0
+        voiceEngine.stop()
+        webSocket?.send(JSONObject().put("type", "VOICE_LEAVE").toString())
+    }
+
+    fun toggleVoiceMute() {
+        val next = !isMicMuted
+        isMicMuted = next
+        voiceEngine.setMuted(next)
+        if (isInVoiceCall) {
+            webSocket?.send(
+                JSONObject()
+                    .put("type", "VOICE_MUTE")
+                    .put("muted", next)
+                    .toString()
+            )
+        }
+    }
+
+    fun toggleSpeakerphone() {
+        val next = !isSpeakerOn
+        isSpeakerOn = next
+        voiceEngine.setSpeakerphone(next)
     }
 
     suspend fun refreshAll() {
@@ -488,6 +579,11 @@ class PlacementAppState(
         }
         chatMessages.clear()
         chatMessages.addAll(parsed)
+
+        runCatching {
+            val callStateRes = api.get("/api/chat/call-state")
+            applyVoiceStateJson(callStateRes)
+        }
     }
 
     suspend fun sendChatMessage(text: String) {
@@ -511,19 +607,64 @@ class PlacementAppState(
         }
     }
 
+    private fun applyVoiceStateJson(json: JSONObject) {
+        isVoiceCallActive = json.optBoolean("active", false)
+        val arr = json.optJSONArray("participants")
+        val list = buildList {
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val p = arr.getJSONObject(i)
+                    add(
+                        VoiceParticipant(
+                            key = p.optString("key", ""),
+                            name = p.optString("name", "Member"),
+                            role = UserRole.fromApi(p.optString("role", "COORDINATOR")),
+                            muted = p.optBoolean("muted", false)
+                        )
+                    )
+                }
+            }
+        }
+        voiceCallParticipants.clear()
+        voiceCallParticipants.addAll(list)
+    }
+
     private fun connectRealtime(token: String) {
         reconnectJob?.cancel()
         webSocket?.close(1000, "Reconnect")
         webSocket = api.connectWebSocket(
             token = token,
-            onEvent = { _ ->
-                scope.launch(Dispatchers.Main) {
-                    runCatching { refreshAll() }
+            onMessage = { json ->
+                when (json.optString("type")) {
+                    "VOICE_AUDIO" -> {
+                        voiceEngine.onRemoteAudio(
+                            senderKey = json.optString("senderKey", ""),
+                            base64Pcm = json.optString("data", "")
+                        )
+                    }
+                    "VOICE_STATE" -> {
+                        scope.launch(Dispatchers.Main) {
+                            applyVoiceStateJson(json)
+                        }
+                    }
+                    "DATA_UPDATED", "CHAT_MESSAGE" -> {
+                        scope.launch(Dispatchers.Main) {
+                            runCatching { refreshAll() }
+                        }
+                    }
                 }
             },
             onStateChanged = { connected ->
                 scope.launch(Dispatchers.Main) {
                     isLiveConnected = connected
+                    if (connected && isInVoiceCall) {
+                        webSocket?.send(
+                            JSONObject()
+                                .put("type", "VOICE_JOIN")
+                                .put("muted", isMicMuted)
+                                .toString()
+                        )
+                    }
                     if (!connected && currentUser != null) {
                         scheduleReconnect()
                     }

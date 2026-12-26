@@ -2,7 +2,7 @@ const express = require("express");
 const pool = require("../db");
 const { requireAuth } = require("../middleware/auth");
 const { chatMessageSchema } = require("../validation/schemas");
-const { broadcastToAdminTeam } = require("../realtime");
+const { broadcastToAdminTeam, getVoiceCallState } = require("../realtime");
 
 const router = express.Router();
 
@@ -66,6 +66,10 @@ router.post("/", requireAuth, async (req, res) => {
   } catch (err) {
     return res.status(500).json({ error: "Failed to send message." });
   }
+});
+
+router.get("/call-state", requireAuth, (req, res) => {
+  return res.json(getVoiceCallState(req.user.adminId));
 });
 
 module.exports = router;

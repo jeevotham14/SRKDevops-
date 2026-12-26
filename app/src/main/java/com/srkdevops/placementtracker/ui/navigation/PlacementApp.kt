@@ -103,7 +103,7 @@ fun PlacementApp() {
     val scope = rememberCoroutineScope()
     val sessionStore = remember { SecureSessionStore(context) }
     val apiClient = remember { ApiClient(sessionStore) }
-    val appState = remember { PlacementAppState(sessionStore, apiClient, scope) }
+    val appState = remember { PlacementAppState(context, sessionStore, apiClient, scope) }
 
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(DrawerValue.Closed)

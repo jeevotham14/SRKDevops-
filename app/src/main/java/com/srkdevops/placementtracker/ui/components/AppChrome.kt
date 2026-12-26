@@ -262,6 +262,9 @@ fun PageHeader(
 fun ChatPageHeader(
     teamTitle: String,
     memberSubtitle: String,
+    isCallActive: Boolean = false,
+    isInCall: Boolean = false,
+    onCallClick: () -> Unit = {},
     onBackClick: () -> Unit,
     onMoreClick: () -> Unit
 ) {
@@ -311,6 +314,26 @@ fun ChatPageHeader(
                     fontSize = 12.sp,
                     maxLines = 1
                 )
+            }
+
+            Surface(
+                onClick = onCallClick,
+                shape = CircleShape,
+                color = when {
+                    isInCall -> Color(0xFF16A34A)
+                    isCallActive -> Color(0xFF22C55E).copy(alpha = 0.25f)
+                    else -> Color.Transparent
+                },
+                modifier = Modifier.size(40.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Phone,
+                        contentDescription = if (isInCall) "In Group Voice Call" else "Group Voice Call",
+                        tint = if (isInCall || isCallActive) Color(0xFF86EFAC) else CardWhite,
+                        modifier = Modifier.size(21.dp)
+                    )
+                }
             }
 
             IconButton(onClick = onMoreClick) {

@@ -160,6 +160,13 @@ data class ChatMessage(
     val attachment: ChatAttachment? = null
 )
 
+data class VoiceParticipant(
+    val key: String,
+    val name: String,
+    val role: UserRole,
+    val muted: Boolean
+)
+
 data class CoordinatorPerformance(
     val id: Long,
     val name: String,
