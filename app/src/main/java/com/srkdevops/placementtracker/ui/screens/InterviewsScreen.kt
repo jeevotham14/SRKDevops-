@@ -53,6 +53,7 @@ import com.srkdevops.placementtracker.ui.model.BottomNavTab
 import com.srkdevops.placementtracker.ui.model.InterviewItem
 import com.srkdevops.placementtracker.ui.model.InterviewStatus
 import com.srkdevops.placementtracker.ui.model.PlacementAppState
+import com.srkdevops.placementtracker.ui.model.UserRole
 import com.srkdevops.placementtracker.ui.theme.AppBackground
 import com.srkdevops.placementtracker.ui.theme.CardBorder
 import com.srkdevops.placementtracker.ui.theme.CardWhite
@@ -69,6 +70,7 @@ fun InterviewsScreen(
     onMessage: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val isCoordinator = state.currentUser?.role == UserRole.COORDINATOR
     val filterTabs = listOf("All", "Scheduled", "Completed", "Feedback", "Selected")
     var selectedFilter by remember { mutableStateOf("All") }
     var editingInterview by remember { mutableStateOf<InterviewItem?>(null) }
@@ -90,14 +92,16 @@ fun InterviewsScreen(
             PageHeader(
                 title = "Interviews (${state.interviews.size})",
                 onBackClick = onBackClick,
-                actionLabel = "Add",
-                onActionClick = {
-                    if (state.students.isEmpty()) {
-                        onMessage("Add a student first before scheduling an interview.")
-                    } else {
-                        showAddDialog = true
+                actionLabel = if (isCoordinator) "Add" else null,
+                onActionClick = if (isCoordinator) {
+                    {
+                        if (state.students.isEmpty()) {
+                            onMessage("Add a student first before scheduling an interview.")
+                        } else {
+                            showAddDialog = true
+                        }
                     }
-                }
+                } else null
             )
         },
         bottomBar = {
@@ -166,7 +170,7 @@ fun InterviewsScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { editingInterview = interview },
+                                .then(if (isCoordinator) Modifier.clickable { editingInterview = interview } else Modifier),
                             shape = RoundedCornerShape(16.dp),
                             color = CardWhite,
                             border = BorderStroke(1.dp, CardBorder),
@@ -229,13 +233,15 @@ fun InterviewsScreen(
                                         )
                                     }
                                 }
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Icon(
-                                    imageVector = Icons.Default.Edit,
-                                    contentDescription = "Edit Interview",
-                                    tint = IndigoPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                                if (isCoordinator) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Edit Interview",
+                                        tint = IndigoPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }

@@ -150,7 +150,7 @@ fun CoordinatorDashboardScreen(
                         )
                         Text(
                             text = if (user?.role == UserRole.ADMIN) {
-                                "Admin (Coordinator View)"
+                                "Admin (Coordinator View • Read Only)"
                             } else if (!user?.adminName.isNullOrBlank()) {
                                 "Coordinator • Admin: ${user?.adminName}"
                             } else {
@@ -359,32 +359,34 @@ fun CoordinatorDashboardScreen(
                                                     modifier = Modifier.padding(top = 2.dp)
                                                 )
                                             }
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Surface(
-                                                modifier = Modifier.clickable {
-                                                    editingCompanyTarget = student.id to company
-                                                },
-                                                shape = RoundedCornerShape(8.dp),
-                                                color = PurpleSoft,
-                                                border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
-                                            ) {
-                                                Row(
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                                    verticalAlignment = Alignment.CenterVertically
+                                            if (user?.role == UserRole.COORDINATOR) {
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Surface(
+                                                    modifier = Modifier.clickable {
+                                                        editingCompanyTarget = student.id to company
+                                                    },
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = PurpleSoft,
+                                                    border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Default.Edit,
-                                                        contentDescription = "Edit Feedback",
-                                                        tint = IndigoPrimary,
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
-                                                    Spacer(modifier = Modifier.width(4.dp))
-                                                    Text(
-                                                        text = "Edit",
-                                                        color = IndigoPrimary,
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.SemiBold
-                                                    )
+                                                    Row(
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Default.Edit,
+                                                            contentDescription = "Edit Feedback",
+                                                            tint = IndigoPrimary,
+                                                            modifier = Modifier.size(13.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text(
+                                                            text = "Edit",
+                                                            color = IndigoPrimary,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.SemiBold
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }

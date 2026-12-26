@@ -1,6 +1,6 @@
 const express = require("express");
 const pool = require("../db");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireRole } = require("../middleware/auth");
 const { studentSchema } = require("../validation/schemas");
 const { broadcastToAdminTeam } = require("../realtime");
 
@@ -44,7 +44,7 @@ router.get("/", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => {
   const parsed = studentSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -80,7 +80,7 @@ router.post("/", requireAuth, async (req, res) => {
   }
 });
 
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => {
   const studentId = Number(req.params.id);
   if (!Number.isInteger(studentId) || studentId <= 0) {
     return res.status(400).json({ error: "Invalid student ID." });
@@ -113,7 +113,7 @@ router.put("/:id", requireAuth, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireAuth, async (req, res) => {
+router.delete("/:id", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => {
   const studentId = Number(req.params.id);
   if (!Number.isInteger(studentId) || studentId <= 0) {
     return res.status(400).json({ error: "Invalid student ID." });

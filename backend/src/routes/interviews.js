@@ -1,6 +1,6 @@
 const express = require("express");
 const pool = require("../db");
-const { requireAuth } = require("../middleware/auth");
+const { requireAuth, requireRole } = require("../middleware/auth");
 const { interviewSchema } = require("../validation/schemas");
 const { broadcastToAdminTeam } = require("../realtime");
 
@@ -35,7 +35,7 @@ router.get("/", requireAuth, async (req, res) => {
   }
 });
 
-router.post("/", requireAuth, async (req, res) => {
+router.post("/", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => {
   const parsed = interviewSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -71,7 +71,7 @@ router.post("/", requireAuth, async (req, res) => {
   }
 });
 
-router.put("/:id", requireAuth, async (req, res) => {
+router.put("/:id", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => {
   const interviewId = Number(req.params.id);
   if (!Number.isInteger(interviewId) || interviewId <= 0) {
     return res.status(400).json({ error: "Invalid interview ID." });

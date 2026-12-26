@@ -53,6 +53,7 @@ import com.srkdevops.placementtracker.ui.components.PrimaryActionFooter
 import com.srkdevops.placementtracker.ui.components.SearchInputField
 import com.srkdevops.placementtracker.ui.model.BottomNavTab
 import com.srkdevops.placementtracker.ui.model.PlacementAppState
+import com.srkdevops.placementtracker.ui.model.UserRole
 import com.srkdevops.placementtracker.ui.theme.AppBackground
 import com.srkdevops.placementtracker.ui.theme.CardBorder
 import com.srkdevops.placementtracker.ui.theme.CardWhite
@@ -74,6 +75,7 @@ fun CompanyCallsScreen(
     onAddCallClick: () -> Unit,
     onEditCallClick: (Long) -> Unit
 ) {
+    val isCoordinator = state.currentUser?.role == UserRole.COORDINATOR
     var searchQuery by remember { mutableStateOf("") }
     val filteredCalls = state.companyCalls.filter {
         it.companyName.contains(searchQuery, ignoreCase = true) ||
@@ -87,8 +89,8 @@ fun CompanyCallsScreen(
             PageHeader(
                 title = "Company Calls (${state.companyCalls.size})",
                 onBackClick = onBackClick,
-                actionLabel = "Add",
-                onActionClick = onAddCallClick
+                actionLabel = if (isCoordinator) "Add" else null,
+                onActionClick = if (isCoordinator) onAddCallClick else null
             )
         },
         bottomBar = {
@@ -132,7 +134,7 @@ fun CompanyCallsScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onEditCallClick(call.id) },
+                                .then(if (isCoordinator) Modifier.clickable { onEditCallClick(call.id) } else Modifier),
                             shape = RoundedCornerShape(16.dp),
                             color = CardWhite,
                             border = BorderStroke(1.dp, CardBorder),
@@ -185,13 +187,15 @@ fun CompanyCallsScreen(
                                                     )
                                                 }
                                             }
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Icon(
-                                                imageVector = Icons.Default.Edit,
-                                                contentDescription = "Edit",
-                                                tint = IndigoPrimary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
+                                            if (isCoordinator) {
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Icon(
+                                                    imageVector = Icons.Default.Edit,
+                                                    contentDescription = "Edit",
+                                                    tint = IndigoPrimary,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(2.dp))

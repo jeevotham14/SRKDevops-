@@ -95,6 +95,7 @@ fun StudentsScreen(
     onMessage: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val isCoordinator = state.currentUser?.role == UserRole.COORDINATOR
     var searchQuery by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
 
@@ -110,8 +111,8 @@ fun StudentsScreen(
             PageHeader(
                 title = "Students (${state.students.size})",
                 onBackClick = onBackClick,
-                actionLabel = "Add",
-                onActionClick = { showAddDialog = true }
+                actionLabel = if (isCoordinator) "Add" else null,
+                onActionClick = if (isCoordinator) { { showAddDialog = true } } else null
             )
         },
         bottomBar = {
@@ -234,6 +235,7 @@ fun StudentDetailScreen(
     onMessage: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val isCoordinator = state.currentUser?.role == UserRole.COORDINATOR
     val student = state.students.find { it.id == studentId }
     if (student == null) {
         Scaffold(
@@ -267,48 +269,52 @@ fun StudentDetailScreen(
             PageHeader(
                 title = student.name,
                 onBackClick = onBackClick,
-                showOverflowMenu = true,
-                onOverflowClick = { showEditDialog = true }
+                showOverflowMenu = isCoordinator,
+                onOverflowClick = { if (isCoordinator) showEditDialog = true }
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { onLogCallClick(student.id) },
-                shape = CircleShape,
-                containerColor = IndigoPrimary,
-                contentColor = CardWhite
-            ) {
-                Icon(imageVector = Icons.Default.Add, contentDescription = "Add Company Call")
+            if (isCoordinator) {
+                FloatingActionButton(
+                    onClick = { onLogCallClick(student.id) },
+                    shape = CircleShape,
+                    containerColor = IndigoPrimary,
+                    contentColor = CardWhite
+                ) {
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add Company Call")
+                }
             }
         },
         bottomBar = {
-            Surface(color = CardWhite, shadowElevation = 6.dp) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { showEditDialog = true },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, IndigoPrimary),
-                        modifier = Modifier.height(44.dp)
+            if (isCoordinator) {
+                Surface(color = CardWhite, shadowElevation = 6.dp) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = null, tint = IndigoPrimary, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Edit", color = IndigoPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Button(
-                        onClick = { onLogCallClick(student.id) },
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary, contentColor = CardWhite),
-                        modifier = Modifier.weight(1f).height(44.dp)
-                    ) {
-                        Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Log Company Call", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        OutlinedButton(
+                            onClick = { showEditDialog = true },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, IndigoPrimary),
+                            modifier = Modifier.height(44.dp)
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null, tint = IndigoPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Edit", color = IndigoPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = { onLogCallClick(student.id) },
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary, contentColor = CardWhite),
+                            modifier = Modifier.weight(1f).height(44.dp)
+                        ) {
+                            Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Log Company Call", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
@@ -369,8 +375,10 @@ fun StudentDetailScreen(
                                 )
                             }
                         }
-                        IconButton(onClick = { showDeleteConfirm = true }) {
-                            Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = RedAccent)
+                        if (isCoordinator) {
+                            IconButton(onClick = { showDeleteConfirm = true }) {
+                                Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = RedAccent)
+                            }
                         }
                     }
                 }
@@ -502,40 +510,42 @@ fun StudentDetailScreen(
                                     modifier = Modifier.padding(top = 4.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                modifier = Modifier.clickable {
-                                    editingCompanyEntry = CompanyFeedbackEntry(
-                                        kind = activity.kind,
-                                        sourceId = activity.sourceId,
-                                        companyName = activity.companyName,
-                                        roleTitle = activity.roleTitle,
-                                        dateTime = activity.timestamp,
-                                        statusLabel = activity.status?.label ?: "Call Logged",
-                                        feedback = activity.notes
-                                    )
-                                },
-                                shape = RoundedCornerShape(8.dp),
-                                color = PurpleSoft,
-                                border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                            if (isCoordinator) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Surface(
+                                    modifier = Modifier.clickable {
+                                        editingCompanyEntry = CompanyFeedbackEntry(
+                                            kind = activity.kind,
+                                            sourceId = activity.sourceId,
+                                            companyName = activity.companyName,
+                                            roleTitle = activity.roleTitle,
+                                            dateTime = activity.timestamp,
+                                            statusLabel = activity.status?.label ?: "Call Logged",
+                                            feedback = activity.notes
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = PurpleSoft,
+                                    border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Edit,
-                                        contentDescription = "Edit Feedback",
-                                        tint = IndigoPrimary,
-                                        modifier = Modifier.size(13.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Edit",
-                                        color = IndigoPrimary,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Edit Feedback",
+                                            tint = IndigoPrimary,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "Edit",
+                                            color = IndigoPrimary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                             }
                         }
