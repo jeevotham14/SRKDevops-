@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,16 +25,27 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,8 +58,12 @@ import androidx.compose.ui.unit.sp
 import com.srkdevops.placementtracker.ui.components.DashboardHeader
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
 import com.srkdevops.placementtracker.ui.components.KpiStatCard
+import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.PlacementBottomNavFooter
+import com.srkdevops.placementtracker.ui.model.ActivityKind
 import com.srkdevops.placementtracker.ui.model.BottomNavTab
+import com.srkdevops.placementtracker.ui.model.CompanyFeedbackEntry
+import com.srkdevops.placementtracker.ui.model.InterviewStatus
 import com.srkdevops.placementtracker.ui.model.PlacementAppState
 import com.srkdevops.placementtracker.ui.model.UserRole
 import com.srkdevops.placementtracker.ui.theme.AppBackground
@@ -59,6 +75,7 @@ import com.srkdevops.placementtracker.ui.theme.DividerLight
 import com.srkdevops.placementtracker.ui.theme.GreenAccent
 import com.srkdevops.placementtracker.ui.theme.GreenSoft
 import com.srkdevops.placementtracker.ui.theme.IndigoPrimary
+import com.srkdevops.placementtracker.ui.theme.InputBackground
 import com.srkdevops.placementtracker.ui.theme.LavenderInfoBg
 import com.srkdevops.placementtracker.ui.theme.OnlineDotGreen
 import com.srkdevops.placementtracker.ui.theme.OrangeAccent
@@ -67,11 +84,14 @@ import com.srkdevops.placementtracker.ui.theme.PurpleAccent
 import com.srkdevops.placementtracker.ui.theme.PurpleSoft
 import com.srkdevops.placementtracker.ui.theme.RedAccent
 import com.srkdevops.placementtracker.ui.theme.RedSoft
+import com.srkdevops.placementtracker.ui.theme.TextMuted
 import com.srkdevops.placementtracker.ui.theme.TextPrimary
 import com.srkdevops.placementtracker.ui.theme.TextSecondary
+import kotlinx.coroutines.launch
 
 /**
  * Coordinator Dashboard: accessible by both Coordinator and Admin (Admin can switch between Admin & Coordinator views).
+ * Allows editing student details, interview dates, and per-company feedback directly.
  */
 @Composable
 fun CoordinatorDashboardScreen(
@@ -81,10 +101,12 @@ fun CoordinatorDashboardScreen(
     onTabSelected: (BottomNavTab) -> Unit,
     onStudentClick: (Long) -> Unit,
     onViewAllStudents: () -> Unit,
+    onMessage: (String) -> Unit = {},
     onSwitchToAdminDashboard: (() -> Unit)? = null
 ) {
     val user = state.currentUser
     val dash = state.coordinatorDashboard
+    var editingCompanyTarget by remember { mutableStateOf<Pair<Long, CompanyFeedbackEntry>?>(null) }
 
     Scaffold(
         containerColor = AppBackground,
@@ -216,7 +238,7 @@ fun CoordinatorDashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Student Updates",
+                        text = "Student Updates & Company Feedback",
                         color = TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -239,53 +261,134 @@ fun CoordinatorDashboardScreen(
                     )
                 }
             } else {
-                item {
+                items(dash.updates, key = { it.id }) { student ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = CardWhite,
                         border = BorderStroke(1.dp, CardBorder)
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            dash.updates.forEachIndexed { index, student ->
-                                Row(
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onStudentClick(student.id) },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable { onStudentClick(student.id) }
-                                        .padding(horizontal = 14.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(9.dp)
-                                            .clip(CircleShape)
-                                            .background(OnlineDotGreen)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(OnlineDotGreen)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = student.name,
                                         color = TextPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.width(96.dp)
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "${student.callsCount} Calls, ${student.interviewsCount} Interviews",
+                                        text = "${student.track} • ${student.callsCount} Calls • ${student.interviewsCount} Interviews",
                                         color = TextSecondary,
-                                        fontSize = 13.sp,
-                                        modifier = Modifier.weight(1f)
+                                        fontSize = 12.sp
                                     )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                    if (student.sharedDate.isNotBlank()) {
+                                        Text(
+                                            text = "Updated: ${student.sharedDate}",
+                                            color = TextMuted,
+                                            fontSize = 11.sp
+                                        )
+                                    }
                                 }
-                                if (index < dash.updates.lastIndex) {
-                                    HorizontalDivider(
-                                        color = DividerLight,
-                                        modifier = Modifier.padding(horizontal = 14.dp)
-                                    )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                    contentDescription = "Open Student",
+                                    tint = TextSecondary
+                                )
+                            }
+
+                            if (student.companies.isNotEmpty()) {
+                                HorizontalDivider(color = DividerLight)
+                                student.companies.forEach { company ->
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = InputBackground,
+                                        border = BorderStroke(1.dp, CardBorder)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Text(
+                                                        text = company.companyName,
+                                                        color = TextPrimary,
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    Spacer(modifier = Modifier.width(6.dp))
+                                                    Text(
+                                                        text = "• ${company.statusLabel}",
+                                                        color = IndigoPrimary,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                                Text(
+                                                    text = "${company.roleTitle} • ${company.dateTime}",
+                                                    color = TextSecondary,
+                                                    fontSize = 11.sp
+                                                )
+                                                Text(
+                                                    text = if (company.feedback.isBlank()) {
+                                                        "Feedback: Not added yet"
+                                                    } else {
+                                                        "Feedback: ${company.feedback}"
+                                                    },
+                                                    color = if (company.feedback.isBlank()) TextMuted else TextPrimary,
+                                                    fontSize = 12.sp,
+                                                    modifier = Modifier.padding(top = 2.dp)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Surface(
+                                                modifier = Modifier.clickable {
+                                                    editingCompanyTarget = student.id to company
+                                                },
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = PurpleSoft,
+                                                border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Edit,
+                                                        contentDescription = "Edit Feedback",
+                                                        tint = IndigoPrimary,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                    Spacer(modifier = Modifier.width(4.dp))
+                                                    Text(
+                                                        text = "Edit",
+                                                        color = IndigoPrimary,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -294,12 +397,168 @@ fun CoordinatorDashboardScreen(
             }
         }
     }
+
+    editingCompanyTarget?.let { (studentId, entry) ->
+        EditCompanyFeedbackDialog(
+            state = state,
+            studentId = studentId,
+            entry = entry,
+            onDismiss = { editingCompanyTarget = null },
+            onSaved = { msg ->
+                editingCompanyTarget = null
+                onMessage(msg)
+            },
+            onError = { err -> onMessage(err) }
+        )
+    }
+}
+
+/**
+ * Shared dialog to edit company feedback, date/time, and status for a specific company call or interview.
+ */
+@Composable
+fun EditCompanyFeedbackDialog(
+    state: PlacementAppState,
+    studentId: Long,
+    entry: CompanyFeedbackEntry,
+    onDismiss: () -> Unit,
+    onSaved: (String) -> Unit,
+    onError: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val matchingCall = if (entry.kind == ActivityKind.CALL) {
+        state.companyCalls.find { it.id == entry.sourceId }
+    } else null
+    val matchingInterview = if (entry.kind == ActivityKind.INTERVIEW) {
+        state.interviews.find { it.id == entry.sourceId }
+    } else null
+
+    var companyName by remember { mutableStateOf(entry.companyName) }
+    var roleTitle by remember { mutableStateOf(matchingInterview?.roleTitle ?: entry.roleTitle) }
+    var dateTime by remember { mutableStateOf(entry.dateTime) }
+    var statusLabel by remember {
+        mutableStateOf(matchingInterview?.status?.label ?: InterviewStatus.SCHEDULED.label)
+    }
+    var feedback by remember { mutableStateOf(entry.feedback) }
+    var saving by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CardWhite,
+        title = {
+            Text(
+                text = "Edit ${entry.companyName} Feedback",
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = companyName,
+                    onValueChange = { companyName = it },
+                    label = { Text("Company Name *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (entry.kind == ActivityKind.INTERVIEW) {
+                    OutlinedTextField(
+                        value = roleTitle,
+                        onValueChange = { roleTitle = it },
+                        label = { Text("Role Title *") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LabeledDropdownField(
+                        label = "Interview Status",
+                        required = true,
+                        selectedValue = statusLabel,
+                        options = InterviewStatus.entries.map { it.label },
+                        onOptionSelected = { statusLabel = it }
+                    )
+                }
+                OutlinedTextField(
+                    value = dateTime,
+                    onValueChange = { dateTime = it },
+                    label = {
+                        Text(if (entry.kind == ActivityKind.INTERVIEW) "Interview Date & Time *" else "Call Date & Time *")
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = feedback,
+                    onValueChange = { feedback = it },
+                    label = { Text("Company Feedback / Remarks") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !saving,
+                onClick = {
+                    if (companyName.trim().length < 2 || dateTime.trim().length < 3) {
+                        onError("Please enter valid company name and date/time.")
+                        return@Button
+                    }
+                    saving = true
+                    scope.launch {
+                        runCatching {
+                            if (entry.kind == ActivityKind.INTERVIEW) {
+                                val st = InterviewStatus.entries.firstOrNull { it.label == statusLabel }
+                                    ?: InterviewStatus.SCHEDULED
+                                state.saveInterview(
+                                    interviewId = entry.sourceId,
+                                    studentId = studentId,
+                                    companyName = companyName,
+                                    roleTitle = roleTitle.ifBlank { "DevOps Engineer" },
+                                    interviewDateTime = dateTime,
+                                    status = st,
+                                    feedback = feedback
+                                )
+                            } else {
+                                state.saveCompanyCall(
+                                    callId = entry.sourceId,
+                                    studentId = studentId,
+                                    companyName = companyName,
+                                    hrName = matchingCall?.hrName ?: entry.roleTitle.removePrefix("HR: ").ifBlank { "HR" },
+                                    hrPhone = matchingCall?.hrPhone ?: "9999999999",
+                                    hrEmail = matchingCall?.hrEmail ?: "",
+                                    callDateTime = dateTime,
+                                    remarks = feedback
+                                )
+                            }
+                        }.onSuccess {
+                            saving = false
+                            onSaved("${companyName.trim()} feedback updated")
+                        }.onFailure {
+                            saving = false
+                            onError(it.message ?: "Failed to update feedback")
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+            ) {
+                Text(if (saving) "Saving..." else "Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = TextSecondary)
+            }
+        }
+    )
 }
 
 /**
  * Admin Dashboard: strictly available to ADMIN accounts only.
- * Displays Admin Invite Code (for Coordinator FK registration), team KPIs, Coordinator Performance table,
- * and a quick switch to Coordinator Dashboard view.
+ * Displays Admin Invite Code, KPIs, Coordinator Performance table, AND detailed Coordinator Placement Details:
+ * - Coordinator name
+ * - Student details with date of shared information
+ * - Number of interview calls
+ * - Company name along with feedback
  */
 @Composable
 fun AdminDashboardScreen(
@@ -611,6 +870,199 @@ fun AdminDashboardScreen(
                                         color = DividerLight,
                                         modifier = Modifier.padding(horizontal = 14.dp)
                                     )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Text(
+                    text = "Coordinator Placement Details",
+                    color = TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (adminDash.coordinatorDetails.isEmpty()) {
+                item {
+                    EmptyStateCard(
+                        title = "No placement details shared yet",
+                        subtitle = "Student details, interview call counts, and company feedback shared by coordinators appear here live."
+                    )
+                }
+            } else {
+                items(
+                    adminDash.coordinatorDetails,
+                    key = { it.coordinatorId ?: -1L }
+                ) { detail ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = CardWhite,
+                        border = BorderStroke(1.dp, CardBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Coordinator: ${detail.coordinatorName}",
+                                        color = IndigoPrimary,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    if (detail.coordinatorEmail.isNotBlank() || detail.coordinatorPhone.isNotBlank()) {
+                                        Text(
+                                            text = listOf(detail.coordinatorEmail, detail.coordinatorPhone)
+                                                .filter { it.isNotBlank() }
+                                                .joinToString(" • "),
+                                            color = TextSecondary,
+                                            fontSize = 11.sp
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = PurpleSoft
+                                ) {
+                                    Text(
+                                        text = "${detail.students.size} Students",
+                                        color = IndigoPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+
+                            if (detail.students.isEmpty()) {
+                                Text(
+                                    text = "No students shared by this coordinator yet.",
+                                    color = TextMuted,
+                                    fontSize = 12.sp
+                                )
+                            } else {
+                                detail.students.forEach { stu ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = InputBackground,
+                                        border = BorderStroke(1.dp, CardBorder)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.Top
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = stu.name,
+                                                        color = TextPrimary,
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                    val contactMeta = listOf(stu.track, stu.phone, stu.email)
+                                                        .filter { it.isNotBlank() }
+                                                        .joinToString(" • ")
+                                                    Text(
+                                                        text = contactMeta,
+                                                        color = TextSecondary,
+                                                        fontSize = 11.sp
+                                                    )
+                                                    Text(
+                                                        text = "Shared: ${stu.sharedDate.ifBlank { "Recently" }}",
+                                                        color = TextMuted,
+                                                        fontSize = 11.sp
+                                                    )
+                                                }
+                                                Surface(
+                                                    shape = RoundedCornerShape(8.dp),
+                                                    color = BlueSoft
+                                                ) {
+                                                    Text(
+                                                        text = "${stu.callsCount} Calls • ${stu.interviewsCount} Interviews",
+                                                        color = BlueAccent,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                                    )
+                                                }
+                                            }
+
+                                            if (stu.companies.isEmpty()) {
+                                                Text(
+                                                    text = "No company calls or interviews recorded yet.",
+                                                    color = TextMuted,
+                                                    fontSize = 11.sp
+                                                )
+                                            } else {
+                                                HorizontalDivider(color = DividerLight)
+                                                stu.companies.forEach { comp ->
+                                                    Surface(
+                                                        shape = RoundedCornerShape(8.dp),
+                                                        color = CardWhite,
+                                                        border = BorderStroke(1.dp, CardBorder)
+                                                    ) {
+                                                        Column(
+                                                            modifier = Modifier
+                                                                .fillMaxWidth()
+                                                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                                        ) {
+                                                            Row(
+                                                                modifier = Modifier.fillMaxWidth(),
+                                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                                verticalAlignment = Alignment.CenterVertically
+                                                            ) {
+                                                                Text(
+                                                                    text = comp.companyName,
+                                                                    color = TextPrimary,
+                                                                    fontSize = 13.sp,
+                                                                    fontWeight = FontWeight.Bold
+                                                                )
+                                                                Text(
+                                                                    text = comp.statusLabel,
+                                                                    color = IndigoPrimary,
+                                                                    fontSize = 11.sp,
+                                                                    fontWeight = FontWeight.SemiBold
+                                                                )
+                                                            }
+                                                            Text(
+                                                                text = "${comp.roleTitle} • ${comp.dateTime}",
+                                                                color = TextSecondary,
+                                                                fontSize = 11.sp
+                                                            )
+                                                            Spacer(modifier = Modifier.height(3.dp))
+                                                            Text(
+                                                                text = if (comp.feedback.isBlank()) {
+                                                                    "Feedback: Pending"
+                                                                } else {
+                                                                    "Feedback: ${comp.feedback}"
+                                                                },
+                                                                color = if (comp.feedback.isBlank()) OrangeAccent else TextPrimary,
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.Medium
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

@@ -64,6 +64,7 @@ import com.srkdevops.placementtracker.ui.components.PlacementBottomNavFooter
 import com.srkdevops.placementtracker.ui.components.SearchInputField
 import com.srkdevops.placementtracker.ui.model.ActivityKind
 import com.srkdevops.placementtracker.ui.model.BottomNavTab
+import com.srkdevops.placementtracker.ui.model.CompanyFeedbackEntry
 import com.srkdevops.placementtracker.ui.model.PlacementAppState
 import com.srkdevops.placementtracker.ui.model.Student
 import com.srkdevops.placementtracker.ui.model.UserRole
@@ -248,6 +249,7 @@ fun StudentDetailScreen(
     var selectedSegment by remember { mutableStateOf("Overview") }
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var editingCompanyEntry by remember { mutableStateOf<CompanyFeedbackEntry?>(null) }
 
     val segments = listOf("Overview", "Calls", "Interviews", "Feedback")
     val allActivities = state.activitiesForStudent(student.id)
@@ -358,6 +360,13 @@ fun StudentDetailScreen(
                                     fontSize = 11.sp
                                 )
                             }
+                            if (student.sharedDate.isNotBlank()) {
+                                Text(
+                                    text = "Shared: ${student.sharedDate}",
+                                    color = TextSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
                         }
                         IconButton(onClick = { showDeleteConfirm = true }) {
                             Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = RedAccent)
@@ -457,23 +466,72 @@ fun StudentDetailScreen(
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        text = "${activity.companyName} – ${if (isCall) "Call" else "Interview"}",
+                                        color = TextPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (activity.status != null) {
+                                        Text(
+                                            text = activity.status.label,
+                                            color = IndigoPrimary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
                                 Text(
-                                    text = "${activity.companyName} – ${if (isCall) "Call" else "Interview"}",
-                                    color = TextPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = activity.timestamp,
+                                    text = "${activity.roleTitle} • ${activity.timestamp}",
                                     color = TextSecondary,
                                     fontSize = 12.sp
                                 )
-                                if (activity.notes.isNotBlank()) {
+                                Text(
+                                    text = if (activity.notes.isBlank()) {
+                                        "Feedback: Not added yet"
+                                    } else {
+                                        "Feedback: ${activity.notes}"
+                                    },
+                                    color = TextPrimary,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                modifier = Modifier.clickable {
+                                    editingCompanyEntry = CompanyFeedbackEntry(
+                                        kind = activity.kind,
+                                        sourceId = activity.sourceId,
+                                        companyName = activity.companyName,
+                                        roleTitle = activity.roleTitle,
+                                        dateTime = activity.timestamp,
+                                        statusLabel = activity.status?.label ?: "Call Logged",
+                                        feedback = activity.notes
+                                    )
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                color = PurpleSoft,
+                                border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.35f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = "Edit Feedback",
+                                        tint = IndigoPrimary,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = activity.notes,
-                                        color = TextPrimary,
-                                        fontSize = 12.sp,
-                                        modifier = Modifier.padding(top = 4.dp)
+                                        text = "Edit",
+                                        color = IndigoPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -482,6 +540,20 @@ fun StudentDetailScreen(
                 }
             }
         }
+    }
+
+    editingCompanyEntry?.let { entry ->
+        EditCompanyFeedbackDialog(
+            state = state,
+            studentId = student.id,
+            entry = entry,
+            onDismiss = { editingCompanyEntry = null },
+            onSaved = { msg ->
+                editingCompanyEntry = null
+                onMessage(msg)
+            },
+            onError = { err -> onMessage(err) }
+        )
     }
 
     if (showEditDialog) {

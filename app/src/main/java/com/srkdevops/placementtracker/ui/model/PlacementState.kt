@@ -175,23 +175,7 @@ class PlacementAppState(
     suspend fun fetchCoordinatorDashboard() {
         val res = api.get("/api/dashboard/coordinator")
         val arr = res.optJSONArray("updates")
-        val updates = buildList {
-            if (arr != null) {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    add(
-                        DashboardStudentUpdate(
-                            id = o.getLong("id"),
-                            name = o.getString("name"),
-                            track = o.optString("track", "DevOps Trainee"),
-                            managedByName = o.optString("managedByName", ""),
-                            callsCount = o.optInt("callsCount", 0),
-                            interviewsCount = o.optInt("interviewsCount", 0)
-                        )
-                    )
-                }
-            }
-        }
+        val updates = parseDashboardStudents(arr)
         coordinatorDashboard = CoordinatorDashboardData(
             assignedStudents = res.optInt("assignedStudents", 0),
             companyCalls = res.optInt("companyCalls", 0),
@@ -223,6 +207,23 @@ class PlacementAppState(
                 }
             }
         }
+        val detailsArr = res.optJSONArray("coordinatorDetails")
+        val details = buildList {
+            if (detailsArr != null) {
+                for (i in 0 until detailsArr.length()) {
+                    val d = detailsArr.getJSONObject(i)
+                    add(
+                        CoordinatorPlacementDetail(
+                            coordinatorId = if (d.isNull("coordinatorId")) null else d.getLong("coordinatorId"),
+                            coordinatorName = d.optString("coordinatorName", "Coordinator"),
+                            coordinatorEmail = d.optString("coordinatorEmail", ""),
+                            coordinatorPhone = d.optString("coordinatorPhone", ""),
+                            students = parseDashboardStudents(d.optJSONArray("students"))
+                        )
+                    )
+                }
+            }
+        }
         adminDashboard = AdminDashboardData(
             adminCode = res.optString("adminCode", currentUser?.adminCode.orEmpty()),
             totalStudents = res.optInt("totalStudents", 0),
@@ -231,8 +232,58 @@ class PlacementAppState(
             interviewsCount = res.optInt("interviewsCount", 0),
             selectedCount = res.optInt("selectedCount", 0),
             feedbackPending = res.optInt("feedbackPending", 0),
-            coordinatorPerformance = list
+            coordinatorPerformance = list,
+            coordinatorDetails = details
         )
+    }
+
+    private fun parseDashboardStudents(arr: org.json.JSONArray?): List<DashboardStudentUpdate> = buildList {
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val compArr = o.optJSONArray("companies")
+                val companies = buildList {
+                    if (compArr != null) {
+                        for (j in 0 until compArr.length()) {
+                            val c = compArr.getJSONObject(j)
+                            val kindStr = c.optString("kind", "CALL")
+                            val rawStatus = c.optString("status", "CALL_LOGGED")
+                            val statusLabel = if (kindStr == "INTERVIEW") {
+                                InterviewStatus.fromApi(rawStatus).label
+                            } else {
+                                "Call Logged"
+                            }
+                            add(
+                                CompanyFeedbackEntry(
+                                    kind = if (kindStr == "INTERVIEW") ActivityKind.INTERVIEW else ActivityKind.CALL,
+                                    sourceId = c.getLong("sourceId"),
+                                    companyName = c.getString("companyName"),
+                                    roleTitle = c.optString("roleTitle", ""),
+                                    dateTime = c.optString("dateTime", ""),
+                                    statusLabel = statusLabel,
+                                    feedback = c.optString("feedback", "")
+                                )
+                            )
+                        }
+                    }
+                }
+                add(
+                    DashboardStudentUpdate(
+                        id = o.getLong("id"),
+                        name = o.getString("name"),
+                        track = o.optString("track", "DevOps Trainee"),
+                        phone = o.optString("phone", ""),
+                        email = o.optString("email", ""),
+                        placementStatus = o.optString("placementStatus", "ACTIVE"),
+                        managedByName = o.optString("managedByName", ""),
+                        sharedDate = o.optString("sharedDate", ""),
+                        callsCount = o.optInt("callsCount", 0),
+                        interviewsCount = o.optInt("interviewsCount", 0),
+                        companies = companies
+                    )
+                )
+            }
+        }
     }
 
     suspend fun fetchStudents() {
@@ -253,6 +304,7 @@ class PlacementAppState(
                             email = o.optString("email", ""),
                             phone = o.optString("phone", ""),
                             placementStatus = o.optString("placementStatus", "ACTIVE"),
+                            sharedDate = o.optString("sharedDate", ""),
                             callsCount = o.optInt("callsCount", 0),
                             interviewsCount = o.optInt("interviewsCount", 0),
                             pendingCount = o.optInt("pendingCount", 0),
@@ -513,24 +565,30 @@ class PlacementAppState(
         val callItems = companyCalls.filter { it.studentId == studentId }.map {
             StudentActivityItem(
                 id = "call_${it.id}",
+                sourceId = it.id,
                 studentId = studentId,
                 companyName = it.companyName,
+                roleTitle = "HR: ${it.hrName}",
                 kind = ActivityKind.CALL,
                 timestamp = it.dateTime,
+                status = null,
                 notes = it.remarks
             )
         }
         val interviewItems = interviews.filter { it.studentId == studentId }.map {
             StudentActivityItem(
                 id = "iv_${it.id}",
+                sourceId = it.id,
                 studentId = studentId,
                 companyName = it.companyName,
+                roleTitle = it.roleTitle,
                 kind = ActivityKind.INTERVIEW,
-                timestamp = "${it.dateTime} • ${it.status.label}",
+                timestamp = it.dateTime,
+                status = it.status,
                 notes = it.feedback
             )
         }
-        return callItems + interviewItems
+        return interviewItems + callItems
     }
 
     private fun connectRealtime(token: String) {

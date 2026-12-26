@@ -124,6 +124,11 @@ router.post("/", requireAuth, async (req, res) => {
       hrEmail
     });
 
+    await conn.query(
+      "UPDATE students SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND admin_id = ?",
+      [studentId, req.user.adminId]
+    );
+
     await conn.commit();
 
     broadcastToAdminTeam(req.user.adminId, "DATA_UPDATED", { entity: "calls_and_hr" });
@@ -185,6 +190,11 @@ router.put("/:id", requireAuth, async (req, res) => {
       req.user,
       { companyName, hrName, hrPhone, hrEmail },
       previousHrPhone
+    );
+
+    await conn.query(
+      "UPDATE students SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND admin_id = ?",
+      [studentId, req.user.adminId]
     );
 
     await conn.commit();

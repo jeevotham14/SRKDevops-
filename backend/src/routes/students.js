@@ -10,6 +10,7 @@ router.get("/", requireAuth, async (req, res) => {
   try {
     const [rows] = await pool.query(
       `SELECT s.id, s.admin_id, s.coordinator_id, s.managed_by_name, s.name, s.track, s.email, s.phone, s.placement_status,
+              DATE_FORMAT(s.updated_at, '%d %b %Y, %h:%i %p') AS shared_date,
               (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id) AS callsCount,
               (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id) AS interviewsCount,
               (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id AND iv.status = 'FEEDBACK_PENDING') AS pendingCount,
@@ -30,6 +31,7 @@ router.get("/", requireAuth, async (req, res) => {
         email: r.email || "",
         phone: r.phone || "",
         placementStatus: r.placement_status,
+        sharedDate: r.shared_date || "",
         callsCount: Number(r.callsCount),
         interviewsCount: Number(r.interviewsCount),
         pendingCount: Number(r.pendingCount),

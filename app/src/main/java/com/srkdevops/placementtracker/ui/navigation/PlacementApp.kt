@@ -411,6 +411,7 @@ fun PlacementApp() {
                         onTabSelected = ::navigateFromBottomTab,
                         onStudentClick = { id -> navController.navigate(Routes.studentDetail(id)) },
                         onViewAllStudents = { navController.navigate(Routes.STUDENTS) },
+                        onMessage = ::showMessage,
                         onSwitchToAdminDashboard = if (currentUser?.role == UserRole.ADMIN) {
                             { navController.navigate(Routes.ADMIN_DASHBOARD) { launchSingleTop = true } }
                         } else null

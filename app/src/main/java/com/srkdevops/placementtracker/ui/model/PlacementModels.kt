@@ -57,6 +57,16 @@ data class UserProfile(
     val adminName: String = ""
 )
 
+data class CompanyFeedbackEntry(
+    val kind: ActivityKind,
+    val sourceId: Long,
+    val companyName: String,
+    val roleTitle: String,
+    val dateTime: String,
+    val statusLabel: String,
+    val feedback: String
+)
+
 data class CoordinatorDashboardData(
     val assignedStudents: Int = 0,
     val companyCalls: Int = 0,
@@ -69,9 +79,22 @@ data class DashboardStudentUpdate(
     val id: Long,
     val name: String,
     val track: String,
+    val phone: String,
+    val email: String,
+    val placementStatus: String,
     val managedByName: String,
+    val sharedDate: String,
     val callsCount: Int,
-    val interviewsCount: Int
+    val interviewsCount: Int,
+    val companies: List<CompanyFeedbackEntry> = emptyList()
+)
+
+data class CoordinatorPlacementDetail(
+    val coordinatorId: Long?,
+    val coordinatorName: String,
+    val coordinatorEmail: String,
+    val coordinatorPhone: String,
+    val students: List<DashboardStudentUpdate>
 )
 
 data class AdminDashboardData(
@@ -82,7 +105,8 @@ data class AdminDashboardData(
     val interviewsCount: Int = 0,
     val selectedCount: Int = 0,
     val feedbackPending: Int = 0,
-    val coordinatorPerformance: List<CoordinatorPerformance> = emptyList()
+    val coordinatorPerformance: List<CoordinatorPerformance> = emptyList(),
+    val coordinatorDetails: List<CoordinatorPlacementDetail> = emptyList()
 )
 
 data class Student(
@@ -94,6 +118,7 @@ data class Student(
     val email: String,
     val phone: String,
     val placementStatus: String,
+    val sharedDate: String,
     val callsCount: Int,
     val interviewsCount: Int,
     val pendingCount: Int,
@@ -106,10 +131,13 @@ data class Student(
 
 data class StudentActivityItem(
     val id: String,
+    val sourceId: Long,
     val studentId: Long,
     val companyName: String,
+    val roleTitle: String,
     val kind: ActivityKind,
     val timestamp: String,
+    val status: InterviewStatus? = null,
     val notes: String = ""
 )
 

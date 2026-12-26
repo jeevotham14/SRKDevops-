@@ -59,6 +59,11 @@ router.post("/", requireAuth, async (req, res) => {
       [req.user.adminId, studentId, coordinatorId, companyName, roleTitle, interviewDateTime, status, feedback]
     );
 
+    await pool.query(
+      "UPDATE students SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND admin_id = ?",
+      [studentId, req.user.adminId]
+    );
+
     broadcastToAdminTeam(req.user.adminId, "DATA_UPDATED", { entity: "interviews" });
     return res.status(201).json({ id: result.insertId, message: "Interview scheduled." });
   } catch (err) {
@@ -89,6 +94,12 @@ router.put("/:id", requireAuth, async (req, res) => {
     if (result.affectedRows === 0) {
       return res.status(404).json({ error: "Interview not found." });
     }
+
+    await pool.query(
+      "UPDATE students SET updated_at = CURRENT_TIMESTAMP WHERE id = ? AND admin_id = ?",
+      [studentId, req.user.adminId]
+    );
+
     broadcastToAdminTeam(req.user.adminId, "DATA_UPDATED", { entity: "interviews" });
     return res.json({ message: "Interview updated." });
   } catch (err) {
