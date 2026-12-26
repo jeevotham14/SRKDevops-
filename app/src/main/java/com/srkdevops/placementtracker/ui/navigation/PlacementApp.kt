@@ -62,6 +62,7 @@ import com.srkdevops.placementtracker.ui.screens.CompanyCallsScreen
 import com.srkdevops.placementtracker.ui.screens.CoordinatorDashboardScreen
 import com.srkdevops.placementtracker.ui.screens.HrContactsScreen
 import com.srkdevops.placementtracker.ui.screens.LoginScreen
+import com.srkdevops.placementtracker.ui.screens.NotificationsScreen
 import com.srkdevops.placementtracker.ui.screens.RegisterScreen
 import com.srkdevops.placementtracker.ui.screens.StudentDetailScreen
 import com.srkdevops.placementtracker.ui.screens.StudentsScreen
@@ -89,6 +90,7 @@ object Routes {
     const val HR_CONTACTS = "hr_contacts"
     const val ADD_HR_CONTACT = "add_hr_contact?hrId={hrId}"
     const val TEAM_CHAT = "team_chat"
+    const val NOTIFICATIONS = "notifications"
 
     fun studentDetail(studentId: Long) = "student_detail/$studentId"
     fun addCompanyCall(callId: Long = -1L, studentId: Long = -1L) =
@@ -391,7 +393,7 @@ fun PlacementApp() {
                         state = appState,
                         onMenuClick = { scope.launch { drawerState.open() } },
                         onNotificationClick = {
-                            showMessage("${appState.companyCalls.size} company calls & ${appState.hrContacts.size} HR contacts synced")
+                            navController.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true }
                         },
                         onTabSelected = ::navigateFromBottomTab,
                         onStudentClick = { id -> navController.navigate(Routes.studentDetail(id)) },
@@ -416,7 +418,7 @@ fun PlacementApp() {
                             state = appState,
                             onMenuClick = { scope.launch { drawerState.open() } },
                             onNotificationClick = {
-                                showMessage("${appState.adminDashboard.companyCalls} calls today • ${appState.adminDashboard.feedbackReceived} feedbacks")
+                                navController.navigate(Routes.NOTIFICATIONS) { launchSingleTop = true }
                             },
                             onTabSelected = ::navigateFromBottomTab,
                             onSwitchToCoordinatorView = {
@@ -529,6 +531,17 @@ fun PlacementApp() {
                         state = appState,
                         onBackClick = { navController.popBackStack() },
                         onActionFeedback = ::showMessage
+                    )
+                }
+
+                composable(Routes.NOTIFICATIONS) {
+                    NotificationsScreen(
+                        state = appState,
+                        onBackClick = { navController.popBackStack() },
+                        onOpenStudent = { id -> navController.navigate(Routes.studentDetail(id)) },
+                        onOpenHr = { navController.navigate(Routes.HR_CONTACTS) },
+                        onOpenChat = { navController.navigate(Routes.TEAM_CHAT) },
+                        onMessage = ::showMessage
                     )
                 }
             }

@@ -41,9 +41,18 @@ class SecureSessionStore(context: Context) {
         return prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
     }
 
+    fun saveLastSeenNotificationMs(ms: Long) {
+        prefs.edit().putLong(KEY_LAST_SEEN_NOTIF_MS, ms).apply()
+    }
+
+    fun getLastSeenNotificationMs(): Long {
+        return prefs.getLong(KEY_LAST_SEEN_NOTIF_MS, 0L)
+    }
+
     companion object {
         private const val KEY_JWT = "jwt_token"
         private const val KEY_SERVER_URL = "server_base_url"
+        private const val KEY_LAST_SEEN_NOTIF_MS = "last_seen_notif_ms"
         // Works out of the box over `adb reverse tcp:4000 tcp:4000` on a USB-connected phone
         const val DEFAULT_SERVER_URL = "http://127.0.0.1:4000"
     }

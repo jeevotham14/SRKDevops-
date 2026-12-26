@@ -53,6 +53,13 @@ class PlacementAppState(
     val hrContacts = mutableStateListOf<HrContact>()
     val chatMessages = mutableStateListOf<ChatMessage>()
     val voiceCallParticipants = mutableStateListOf<VoiceParticipant>()
+    val notifications = mutableStateListOf<NotificationItem>()
+
+    var lastSeenNotificationMs by mutableStateOf(sessionStore.getLastSeenNotificationMs())
+        private set
+
+    val unreadNotificationsCount: Int
+        get() = notifications.count { it.timestampMs > lastSeenNotificationMs }
 
     var isVoiceCallActive by mutableStateOf(false)
         private set
@@ -174,7 +181,16 @@ class PlacementAppState(
         hrContacts.clear()
         chatMessages.clear()
         voiceCallParticipants.clear()
+        notifications.clear()
         isVoiceCallActive = false
+    }
+
+    fun markNotificationsSeen() {
+        val newest = notifications.maxOfOrNull { it.timestampMs } ?: System.currentTimeMillis()
+        if (newest > lastSeenNotificationMs) {
+            lastSeenNotificationMs = newest
+            sessionStore.saveLastSeenNotificationMs(newest)
+        }
     }
 
     fun joinVoiceCall(): Boolean {
@@ -252,6 +268,7 @@ class PlacementAppState(
             fetchCalls()
             fetchHrContacts()
             fetchChat()
+            fetchNotifications()
         } catch (e: ApiException) {
             if (e.statusCode == 401) {
                 logout()
@@ -584,6 +601,33 @@ class PlacementAppState(
             val callStateRes = api.get("/api/chat/call-state")
             applyVoiceStateJson(callStateRes)
         }
+    }
+
+    suspend fun fetchNotifications() {
+        val res = api.get("/api/dashboard/notifications")
+        val arr = res.optJSONArray("notifications")
+        val parsed = buildList {
+            if (arr != null) {
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    add(
+                        NotificationItem(
+                            id = o.safeString("id"),
+                            category = o.safeString("category").ifBlank { "CALL" },
+                            targetId = o.optLong("targetId", -1L),
+                            title = o.safeString("title"),
+                            subtitle = o.safeString("subtitle"),
+                            feedback = o.safeString("feedback"),
+                            timeLabel = o.safeString("timeLabel"),
+                            isToday = o.optBoolean("isToday", false),
+                            timestampMs = o.optLong("timestampMs", 0L)
+                        )
+                    )
+                }
+            }
+        }
+        notifications.clear()
+        notifications.addAll(parsed)
     }
 
     suspend fun sendChatMessage(text: String) {

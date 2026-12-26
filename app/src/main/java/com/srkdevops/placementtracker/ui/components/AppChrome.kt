@@ -75,6 +75,7 @@ fun DashboardHeader(
     subtitle: String,
     isAdmin: Boolean,
     isLiveConnected: Boolean = false,
+    unreadCount: Int = 0,
     onMenuClick: () -> Unit,
     onNotificationClick: () -> Unit
 ) {
@@ -161,14 +162,24 @@ fun DashboardHeader(
                         tint = CardWhite
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 11.dp, end = 11.dp)
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(GoldAccent)
-                )
+                if (unreadCount > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(top = 8.dp, end = 8.dp)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(GoldAccent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = if (unreadCount > 9) "9+" else unreadCount.toString(),
+                            color = NavyHeader,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
     }

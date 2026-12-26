@@ -167,6 +167,18 @@ data class VoiceParticipant(
     val muted: Boolean
 )
 
+data class NotificationItem(
+    val id: String,
+    val category: String,
+    val targetId: Long,
+    val title: String,
+    val subtitle: String,
+    val feedback: String,
+    val timeLabel: String,
+    val isToday: Boolean,
+    val timestampMs: Long
+)
+
 data class CoordinatorPerformance(
     val id: Long,
     val name: String,

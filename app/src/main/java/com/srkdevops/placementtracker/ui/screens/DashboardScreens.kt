@@ -104,6 +104,7 @@ fun CoordinatorDashboardScreen(
                 subtitle = "Coordinator Dashboard",
                 isAdmin = false,
                 isLiveConnected = state.isLiveConnected,
+                unreadCount = state.unreadNotificationsCount,
                 onMenuClick = onMenuClick,
                 onNotificationClick = onNotificationClick
             )
@@ -530,6 +531,7 @@ fun AdminDashboardScreen(
                 subtitle = "Admin Dashboard",
                 isAdmin = true,
                 isLiveConnected = state.isLiveConnected,
+                unreadCount = state.unreadNotificationsCount,
                 onMenuClick = onMenuClick,
                 onNotificationClick = onNotificationClick
             )
