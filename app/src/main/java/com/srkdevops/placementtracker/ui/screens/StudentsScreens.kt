@@ -24,8 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Phone
@@ -188,7 +187,7 @@ fun StudentsScreen(
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "${student.callsCount} Calls  •  ${student.interviewsCount} Interviews",
+                                        text = "${student.callsCount} Calls",
                                         color = TextPrimary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Medium
@@ -256,14 +255,15 @@ fun StudentDetailScreen(
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var editingCompanyEntry by remember { mutableStateOf<CompanyFeedbackEntry?>(null) }
 
-    val segments = listOf("Overview", "Calls", "Interviews", "Feedback")
+    val segments = listOf("Overview", "Calls", "Feedback")
     val allActivities = state.activitiesForStudent(student.id)
     val studentActivities = when (selectedSegment) {
         "Calls" -> allActivities.filter { it.kind == ActivityKind.CALL }
-        "Interviews" -> allActivities.filter { it.kind == ActivityKind.INTERVIEW }
         "Feedback" -> allActivities.filter { it.notes.isNotBlank() }
         else -> allActivities
     }
+    val feedbackCount = allActivities.count { it.notes.isNotBlank() }
+    val pendingFeedbackCount = allActivities.count { it.notes.isBlank() }
 
     Scaffold(
         containerColor = AppBackground,
@@ -392,9 +392,8 @@ fun StudentDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     MiniStatCard(student.callsCount.toString(), "Calls", Icons.Default.Phone, BlueSoft, BlueAccent, Modifier.weight(1f))
-                    MiniStatCard(student.interviewsCount.toString(), "Interviews", Icons.Default.CalendarMonth, PurpleSoft, PurpleAccent, Modifier.weight(1f))
-                    MiniStatCard(student.pendingCount.toString(), "Pending", Icons.Default.Schedule, OrangeSoft, OrangeAccent, Modifier.weight(1f))
-                    MiniStatCard(student.selectedCount.toString(), "Selected", Icons.Default.CheckCircle, GreenSoft, GreenAccent, Modifier.weight(1f))
+                    MiniStatCard(feedbackCount.toString(), "Feedback", Icons.Default.ChatBubbleOutline, GreenSoft, GreenAccent, Modifier.weight(1f))
+                    MiniStatCard(pendingFeedbackCount.toString(), "Pending", Icons.Default.Schedule, OrangeSoft, OrangeAccent, Modifier.weight(1f))
                 }
             }
 
@@ -444,12 +443,11 @@ fun StudentDetailScreen(
                 item {
                     EmptyStateCard(
                         title = "No $selectedSegment items yet",
-                        subtitle = "Log a company call or schedule an interview to track updates here."
+                        subtitle = "Log a company call to track updates and feedback here."
                     )
                 }
             } else {
                 items(studentActivities, key = { it.id }) { activity ->
-                    val isCall = activity.kind == ActivityKind.CALL
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = CardWhite,
@@ -465,13 +463,13 @@ fun StudentDetailScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (isCall) GreenSoft else PurpleSoft),
+                                    .background(GreenSoft),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = if (isCall) Icons.Default.Phone else Icons.Default.CalendarMonth,
+                                    imageVector = Icons.Default.Phone,
                                     contentDescription = null,
-                                    tint = if (isCall) GreenAccent else PurpleAccent,
+                                    tint = GreenAccent,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -481,20 +479,12 @@ fun StudentDetailScreen(
                                     FeedbackDot(feedback = activity.notes, size = 8.dp)
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = "${activity.companyName} – ${if (isCall) "Call" else "Interview"}",
+                                        text = "${activity.companyName} – Call",
                                         color = TextPrimary,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    if (activity.status != null) {
-                                        Text(
-                                            text = activity.status.label,
-                                            color = IndigoPrimary,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
                                 }
                                 Text(
                                     text = "${activity.roleTitle} • ${activity.timestamp}",
@@ -522,7 +512,7 @@ fun StudentDetailScreen(
                                             companyName = activity.companyName,
                                             roleTitle = activity.roleTitle,
                                             dateTime = activity.timestamp,
-                                            statusLabel = activity.status?.label ?: "Call Logged",
+                                            statusLabel = "Call Logged",
                                             feedback = activity.notes
                                         )
                                     },
@@ -596,7 +586,7 @@ fun StudentDetailScreen(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = CardWhite,
             title = { Text("Delete ${student.name}?", fontWeight = FontWeight.Bold, color = TextPrimary) },
-            text = { Text("This removes the student and their linked calls & interviews.", color = TextSecondary) },
+            text = { Text("This removes the student and their linked company calls.", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = {

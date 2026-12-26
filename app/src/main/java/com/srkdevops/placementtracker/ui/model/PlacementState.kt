@@ -47,7 +47,6 @@ class PlacementAppState(
 
     val students = mutableStateListOf<Student>()
     val companyCalls = mutableStateListOf<CompanyCall>()
-    val interviews = mutableStateListOf<InterviewItem>()
     val hrContacts = mutableStateListOf<HrContact>()
     val chatMessages = mutableStateListOf<ChatMessage>()
 
@@ -147,7 +146,6 @@ class PlacementAppState(
         adminDashboard = AdminDashboardData()
         students.clear()
         companyCalls.clear()
-        interviews.clear()
         hrContacts.clear()
         chatMessages.clear()
     }
@@ -161,7 +159,6 @@ class PlacementAppState(
             fetchCoordinatorDashboard()
             fetchStudents()
             fetchCalls()
-            fetchInterviews()
             fetchHrContacts()
             fetchChat()
         } catch (e: ApiException) {
@@ -179,8 +176,8 @@ class PlacementAppState(
         coordinatorDashboard = CoordinatorDashboardData(
             assignedStudents = res.optInt("assignedStudents", 0),
             companyCalls = res.optInt("companyCalls", 0),
-            interviewsCount = res.optInt("interviewsCount", 0),
             feedbackReceived = res.optInt("feedbackReceived", 0),
+            hrContactsCount = res.optInt("hrContactsCount", 0),
             updates = updates
         )
     }
@@ -201,7 +198,7 @@ class PlacementAppState(
                             phone = o.optString("phone", ""),
                             studentsCount = o.optInt("studentsCount", 0),
                             callsCount = o.optInt("callsCount", 0),
-                            interviewsCount = o.optInt("interviewsCount", 0)
+                            totalCallsCount = o.optInt("totalCallsCount", 0)
                         )
                     )
                 }
@@ -229,9 +226,7 @@ class PlacementAppState(
             totalStudents = res.optInt("totalStudents", 0),
             coordinatorsCount = res.optInt("coordinatorsCount", 0),
             companyCalls = res.optInt("companyCalls", 0),
-            interviewsCount = res.optInt("interviewsCount", 0),
-            selectedCount = res.optInt("selectedCount", 0),
-            feedbackPending = res.optInt("feedbackPending", 0),
+            feedbackReceived = res.optInt("feedbackReceived", 0),
             coordinatorPerformance = list,
             coordinatorDetails = details
         )
@@ -246,21 +241,14 @@ class PlacementAppState(
                     if (compArr != null) {
                         for (j in 0 until compArr.length()) {
                             val c = compArr.getJSONObject(j)
-                            val kindStr = c.optString("kind", "CALL")
-                            val rawStatus = c.optString("status", "CALL_LOGGED")
-                            val statusLabel = if (kindStr == "INTERVIEW") {
-                                InterviewStatus.fromApi(rawStatus).label
-                            } else {
-                                "Call Logged"
-                            }
                             add(
                                 CompanyFeedbackEntry(
-                                    kind = if (kindStr == "INTERVIEW") ActivityKind.INTERVIEW else ActivityKind.CALL,
+                                    kind = ActivityKind.CALL,
                                     sourceId = c.getLong("sourceId"),
                                     companyName = c.getString("companyName"),
                                     roleTitle = c.optString("roleTitle", ""),
                                     dateTime = c.optString("dateTime", ""),
-                                    statusLabel = statusLabel,
+                                    statusLabel = "Call Logged",
                                     feedback = c.optString("feedback", "")
                                 )
                             )
@@ -278,7 +266,6 @@ class PlacementAppState(
                         managedByName = o.optString("managedByName", ""),
                         sharedDate = o.optString("sharedDate", ""),
                         callsCount = o.optInt("callsCount", 0),
-                        interviewsCount = o.optInt("interviewsCount", 0),
                         companies = companies
                     )
                 )
@@ -306,9 +293,6 @@ class PlacementAppState(
                             placementStatus = o.optString("placementStatus", "ACTIVE"),
                             sharedDate = o.optString("sharedDate", ""),
                             callsCount = o.optInt("callsCount", 0),
-                            interviewsCount = o.optInt("interviewsCount", 0),
-                            pendingCount = o.optInt("pendingCount", 0),
-                            selectedCount = o.optInt("selectedCount", 0),
                             avatarBg = palette.first,
                             avatarTextColor = palette.second
                         )
@@ -418,57 +402,6 @@ class PlacementAppState(
         refreshAll()
     }
 
-    suspend fun fetchInterviews() {
-        val res = api.get("/api/interviews")
-        val arr = res.optJSONArray("interviews")
-        val parsed = buildList {
-            if (arr != null) {
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    add(
-                        InterviewItem(
-                            id = o.getLong("id"),
-                            studentId = o.getLong("studentId"),
-                            companyName = o.getString("companyName"),
-                            studentName = o.getString("studentName"),
-                            roleTitle = o.getString("roleTitle"),
-                            dateTime = o.getString("interviewDateTime"),
-                            status = InterviewStatus.fromApi(o.optString("status", "SCHEDULED")),
-                            feedback = o.optString("feedback", "")
-                        )
-                    )
-                }
-            }
-        }
-        interviews.clear()
-        interviews.addAll(parsed)
-    }
-
-    suspend fun saveInterview(
-        interviewId: Long?,
-        studentId: Long,
-        companyName: String,
-        roleTitle: String,
-        interviewDateTime: String,
-        status: InterviewStatus,
-        feedback: String
-    ) {
-        val body = JSONObject()
-            .put("studentId", studentId)
-            .put("companyName", companyName.trim())
-            .put("roleTitle", roleTitle.trim())
-            .put("interviewDateTime", interviewDateTime.trim())
-            .put("status", status.apiValue)
-            .put("feedback", feedback.trim())
-
-        if (interviewId == null) {
-            api.post("/api/interviews", body)
-        } else {
-            api.put("/api/interviews/$interviewId", body)
-        }
-        refreshAll()
-    }
-
     suspend fun fetchHrContacts() {
         val res = api.get("/api/hr")
         val arr = res.optJSONArray("hrContacts")
@@ -562,7 +495,7 @@ class PlacementAppState(
     }
 
     fun activitiesForStudent(studentId: Long): List<StudentActivityItem> {
-        val callItems = companyCalls.filter { it.studentId == studentId }.map {
+        return companyCalls.filter { it.studentId == studentId }.map {
             StudentActivityItem(
                 id = "call_${it.id}",
                 sourceId = it.id,
@@ -571,24 +504,9 @@ class PlacementAppState(
                 roleTitle = "HR: ${it.hrName}",
                 kind = ActivityKind.CALL,
                 timestamp = it.dateTime,
-                status = null,
                 notes = it.remarks
             )
         }
-        val interviewItems = interviews.filter { it.studentId == studentId }.map {
-            StudentActivityItem(
-                id = "iv_${it.id}",
-                sourceId = it.id,
-                studentId = studentId,
-                companyName = it.companyName,
-                roleTitle = it.roleTitle,
-                kind = ActivityKind.INTERVIEW,
-                timestamp = it.dateTime,
-                status = it.status,
-                notes = it.feedback
-            )
-        }
-        return interviewItems + callItems
     }
 
     private fun connectRealtime(token: String) {

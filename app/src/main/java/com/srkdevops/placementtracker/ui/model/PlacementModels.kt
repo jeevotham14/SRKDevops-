@@ -24,26 +24,12 @@ enum class BottomNavTab(val label: String) {
     HOME("Home"),
     STUDENTS("Students"),
     CALLS("Calls"),
-    INTERVIEWS("Interviews"),
     HR("HR"),
     CHAT("Chat")
 }
 
-enum class InterviewStatus(val apiValue: String, val label: String) {
-    SCHEDULED("SCHEDULED", "Scheduled"),
-    COMPLETED("COMPLETED", "Completed"),
-    FEEDBACK_PENDING("FEEDBACK_PENDING", "Feedback Pending"),
-    SELECTED("SELECTED", "Selected");
-
-    companion object {
-        fun fromApi(value: String): InterviewStatus =
-            entries.firstOrNull { it.apiValue.equals(value, ignoreCase = true) } ?: SCHEDULED
-    }
-}
-
 enum class ActivityKind {
-    CALL,
-    INTERVIEW
+    CALL
 }
 
 data class UserProfile(
@@ -70,8 +56,8 @@ data class CompanyFeedbackEntry(
 data class CoordinatorDashboardData(
     val assignedStudents: Int = 0,
     val companyCalls: Int = 0,
-    val interviewsCount: Int = 0,
     val feedbackReceived: Int = 0,
+    val hrContactsCount: Int = 0,
     val updates: List<DashboardStudentUpdate> = emptyList()
 )
 
@@ -85,7 +71,6 @@ data class DashboardStudentUpdate(
     val managedByName: String,
     val sharedDate: String,
     val callsCount: Int,
-    val interviewsCount: Int,
     val companies: List<CompanyFeedbackEntry> = emptyList()
 )
 
@@ -102,9 +87,7 @@ data class AdminDashboardData(
     val totalStudents: Int = 0,
     val coordinatorsCount: Int = 0,
     val companyCalls: Int = 0,
-    val interviewsCount: Int = 0,
-    val selectedCount: Int = 0,
-    val feedbackPending: Int = 0,
+    val feedbackReceived: Int = 0,
     val coordinatorPerformance: List<CoordinatorPerformance> = emptyList(),
     val coordinatorDetails: List<CoordinatorPlacementDetail> = emptyList()
 )
@@ -120,9 +103,6 @@ data class Student(
     val placementStatus: String,
     val sharedDate: String,
     val callsCount: Int,
-    val interviewsCount: Int,
-    val pendingCount: Int,
-    val selectedCount: Int,
     val avatarBg: Color,
     val avatarTextColor: Color
 ) {
@@ -137,7 +117,6 @@ data class StudentActivityItem(
     val roleTitle: String,
     val kind: ActivityKind,
     val timestamp: String,
-    val status: InterviewStatus? = null,
     val notes: String = ""
 )
 
@@ -152,17 +131,6 @@ data class CompanyCall(
     val hrEmail: String,
     val dateTime: String,
     val remarks: String
-)
-
-data class InterviewItem(
-    val id: Long,
-    val studentId: Long,
-    val companyName: String,
-    val studentName: String,
-    val roleTitle: String,
-    val dateTime: String,
-    val status: InterviewStatus,
-    val feedback: String = ""
 )
 
 data class HrContact(
@@ -199,7 +167,7 @@ data class CoordinatorPerformance(
     val phone: String,
     val studentsCount: Int,
     val callsCount: Int,
-    val interviewsCount: Int
+    val totalCallsCount: Int
 )
 
 object AvatarPalette {

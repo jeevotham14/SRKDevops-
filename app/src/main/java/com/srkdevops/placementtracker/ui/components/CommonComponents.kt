@@ -51,7 +51,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.srkdevops.placementtracker.ui.model.InterviewStatus
 import com.srkdevops.placementtracker.ui.theme.BlueAccent
 import com.srkdevops.placementtracker.ui.theme.BlueSoft
 import com.srkdevops.placementtracker.ui.theme.CardBorder
@@ -241,28 +240,6 @@ fun CompanyBadge(
                 maxLines = 1
             )
         }
-    }
-}
-
-@Composable
-fun StatusPill(status: InterviewStatus) {
-    val (bg, fg) = when (status) {
-        InterviewStatus.SCHEDULED -> BlueSoft to BlueAccent
-        InterviewStatus.COMPLETED -> PurpleSoft to PurpleAccent
-        InterviewStatus.FEEDBACK_PENDING -> OrangeSoft to OrangeAccent
-        InterviewStatus.SELECTED -> GreenSoft to GreenAccent
-    }
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = bg
-    ) {
-        Text(
-            text = status.label,
-            color = fg,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
     }
 }
 

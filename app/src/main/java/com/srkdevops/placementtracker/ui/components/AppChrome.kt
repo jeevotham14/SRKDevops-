@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
@@ -327,7 +326,7 @@ fun ChatPageHeader(
 }
 
 /**
- * 6-Tab Bottom Navigation Footer for Hub Pages (Home, Students, Calls, Interviews, HR, Chat).
+ * 5-Tab Bottom Navigation Footer for Hub Pages (Home, Students, Calls, HR, Chat).
  */
 @Composable
 fun PlacementBottomNavFooter(
@@ -366,13 +365,6 @@ fun PlacementBottomNavFooter(
                     icon = Icons.Default.Phone,
                     selected = selectedTab == BottomNavTab.CALLS,
                     onClick = { onTabSelected(BottomNavTab.CALLS) },
-                    modifier = Modifier.weight(1f)
-                )
-                BottomNavItemView(
-                    label = BottomNavTab.INTERVIEWS.label,
-                    icon = Icons.Default.CalendarMonth,
-                    selected = selectedTab == BottomNavTab.INTERVIEWS,
-                    onClick = { onTabSelected(BottomNavTab.INTERVIEWS) },
                     modifier = Modifier.weight(1f)
                 )
                 BottomNavItemView(

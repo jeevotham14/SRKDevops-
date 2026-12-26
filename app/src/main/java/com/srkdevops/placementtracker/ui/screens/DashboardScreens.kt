@@ -1,10 +1,8 @@
 package com.srkdevops.placementtracker.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,22 +15,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.ChatBubbleOutline
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,7 +43,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -62,12 +53,9 @@ import com.srkdevops.placementtracker.ui.components.DashboardHeader
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
 import com.srkdevops.placementtracker.ui.components.FeedbackDot
 import com.srkdevops.placementtracker.ui.components.KpiStatCard
-import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.PlacementBottomNavFooter
-import com.srkdevops.placementtracker.ui.model.ActivityKind
 import com.srkdevops.placementtracker.ui.model.BottomNavTab
 import com.srkdevops.placementtracker.ui.model.CompanyFeedbackEntry
-import com.srkdevops.placementtracker.ui.model.InterviewStatus
 import com.srkdevops.placementtracker.ui.model.PlacementAppState
 import com.srkdevops.placementtracker.ui.model.UserRole
 import com.srkdevops.placementtracker.ui.theme.AppBackground
@@ -81,22 +69,18 @@ import com.srkdevops.placementtracker.ui.theme.GreenSoft
 import com.srkdevops.placementtracker.ui.theme.IndigoPrimary
 import com.srkdevops.placementtracker.ui.theme.InputBackground
 import com.srkdevops.placementtracker.ui.theme.LavenderInfoBg
-import com.srkdevops.placementtracker.ui.theme.OnlineDotGreen
 import com.srkdevops.placementtracker.ui.theme.OrangeAccent
 import com.srkdevops.placementtracker.ui.theme.OrangeSoft
 import com.srkdevops.placementtracker.ui.theme.PurpleAccent
 import com.srkdevops.placementtracker.ui.theme.PurpleSoft
-import com.srkdevops.placementtracker.ui.theme.RedAccent
-import com.srkdevops.placementtracker.ui.theme.RedSoft
 import com.srkdevops.placementtracker.ui.theme.TextMuted
 import com.srkdevops.placementtracker.ui.theme.TextPrimary
 import com.srkdevops.placementtracker.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-/**
- * Coordinator Dashboard: accessible by both Coordinator and Admin (Admin can switch between Admin & Coordinator views).
- * Allows editing student details, interview dates, and per-company feedback directly.
- */
 @Composable
 fun CoordinatorDashboardScreen(
     state: PlacementAppState,
@@ -231,22 +215,22 @@ fun CoordinatorDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiStatCard(
-                            title = "Interviews\nToday",
-                            value = dash.interviewsCount.toString(),
-                            icon = Icons.Default.CalendarMonth,
-                            iconBg = PurpleSoft,
-                            iconTint = PurpleAccent,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onTabSelected(BottomNavTab.INTERVIEWS) }
-                        )
-                        KpiStatCard(
                             title = "Feedback\nReceived",
                             value = dash.feedbackReceived.toString(),
                             icon = Icons.Default.ChatBubbleOutline,
                             iconBg = OrangeSoft,
                             iconTint = OrangeAccent,
                             modifier = Modifier.weight(1f),
-                            onClick = { onTabSelected(BottomNavTab.INTERVIEWS) }
+                            onClick = { onTabSelected(BottomNavTab.CALLS) }
+                        )
+                        KpiStatCard(
+                            title = "HR\nContacts",
+                            value = dash.hrContactsCount.toString(),
+                            icon = Icons.Default.Badge,
+                            iconBg = PurpleSoft,
+                            iconTint = PurpleAccent,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onTabSelected(BottomNavTab.HR) }
                         )
                     }
                 }
@@ -312,7 +296,7 @@ fun CoordinatorDashboardScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "${student.track} • ${student.callsCount} Calls Today • ${student.interviewsCount} Interviews Today",
+                                        text = "${student.track} • ${student.callsCount} Calls Today",
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -354,13 +338,6 @@ fun CoordinatorDashboardScreen(
                                                         color = TextPrimary,
                                                         fontSize = 13.sp,
                                                         fontWeight = FontWeight.Bold
-                                                    )
-                                                    Spacer(modifier = Modifier.width(6.dp))
-                                                    Text(
-                                                        text = "• ${company.statusLabel}",
-                                                        color = IndigoPrimary,
-                                                        fontSize = 11.sp,
-                                                        fontWeight = FontWeight.SemiBold
                                                     )
                                                 }
                                                 Text(
@@ -435,9 +412,6 @@ fun CoordinatorDashboardScreen(
     }
 }
 
-/**
- * Shared dialog to edit company feedback, date/time, and status for a specific company call or interview.
- */
 @Composable
 fun EditCompanyFeedbackDialog(
     state: PlacementAppState,
@@ -448,19 +422,10 @@ fun EditCompanyFeedbackDialog(
     onError: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val matchingCall = if (entry.kind == ActivityKind.CALL) {
-        state.companyCalls.find { it.id == entry.sourceId }
-    } else null
-    val matchingInterview = if (entry.kind == ActivityKind.INTERVIEW) {
-        state.interviews.find { it.id == entry.sourceId }
-    } else null
+    val matchingCall = state.companyCalls.find { it.id == entry.sourceId }
 
     var companyName by remember { mutableStateOf(entry.companyName) }
-    var roleTitle by remember { mutableStateOf(matchingInterview?.roleTitle ?: entry.roleTitle) }
     var dateTime by remember { mutableStateOf(entry.dateTime) }
-    var statusLabel by remember {
-        mutableStateOf(matchingInterview?.status?.label ?: InterviewStatus.SCHEDULED.label)
-    }
     var feedback by remember { mutableStateOf(entry.feedback) }
     var saving by remember { mutableStateOf(false) }
 
@@ -483,28 +448,11 @@ fun EditCompanyFeedbackDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (entry.kind == ActivityKind.INTERVIEW) {
-                    OutlinedTextField(
-                        value = roleTitle,
-                        onValueChange = { roleTitle = it },
-                        label = { Text("Role Title *") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    LabeledDropdownField(
-                        label = "Interview Status",
-                        required = true,
-                        selectedValue = statusLabel,
-                        options = InterviewStatus.entries.map { it.label },
-                        onOptionSelected = { statusLabel = it }
-                    )
-                }
                 OutlinedTextField(
                     value = dateTime,
-                    onValueChange = { dateTime = it },
-                    label = {
-                        Text(if (entry.kind == ActivityKind.INTERVIEW) "Interview Date & Time *" else "Call Date & Time *")
-                    },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Call Date & Time") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -521,37 +469,23 @@ fun EditCompanyFeedbackDialog(
             Button(
                 enabled = !saving,
                 onClick = {
-                    if (companyName.trim().length < 2 || dateTime.trim().length < 3) {
-                        onError("Please enter valid company name and date/time.")
+                    if (companyName.trim().length < 2) {
+                        onError("Please enter a valid company name.")
                         return@Button
                     }
                     saving = true
                     scope.launch {
                         runCatching {
-                            if (entry.kind == ActivityKind.INTERVIEW) {
-                                val st = InterviewStatus.entries.firstOrNull { it.label == statusLabel }
-                                    ?: InterviewStatus.SCHEDULED
-                                state.saveInterview(
-                                    interviewId = entry.sourceId,
-                                    studentId = studentId,
-                                    companyName = companyName,
-                                    roleTitle = roleTitle.ifBlank { "DevOps Engineer" },
-                                    interviewDateTime = dateTime,
-                                    status = st,
-                                    feedback = feedback
-                                )
-                            } else {
-                                state.saveCompanyCall(
-                                    callId = entry.sourceId,
-                                    studentId = studentId,
-                                    companyName = companyName,
-                                    hrName = matchingCall?.hrName ?: entry.roleTitle.removePrefix("HR: ").ifBlank { "HR" },
-                                    hrPhone = matchingCall?.hrPhone ?: "9999999999",
-                                    hrEmail = matchingCall?.hrEmail ?: "",
-                                    callDateTime = dateTime,
-                                    remarks = feedback
-                                )
-                            }
+                            state.saveCompanyCall(
+                                callId = entry.sourceId,
+                                studentId = studentId,
+                                companyName = companyName,
+                                hrName = matchingCall?.hrName ?: entry.roleTitle.removePrefix("HR: ").ifBlank { "HR" },
+                                hrPhone = matchingCall?.hrPhone ?: "9999999999",
+                                hrEmail = matchingCall?.hrEmail ?: "",
+                                callDateTime = dateTime,
+                                remarks = feedback
+                            )
                         }.onSuccess {
                             saving = false
                             onSaved("${companyName.trim()} feedback updated")
@@ -574,14 +508,6 @@ fun EditCompanyFeedbackDialog(
     )
 }
 
-/**
- * Admin Dashboard: strictly available to ADMIN accounts only.
- * Displays Admin Invite Code, KPIs, Coordinator Performance table, AND detailed Coordinator Placement Details:
- * - Coordinator name
- * - Student details with date of shared information
- * - Number of interview calls
- * - Company name along with feedback
- */
 @Composable
 fun AdminDashboardScreen(
     state: PlacementAppState,
@@ -741,36 +667,13 @@ fun AdminDashboardScreen(
                             onClick = { onTabSelected(BottomNavTab.CALLS) }
                         )
                         KpiStatCard(
-                            title = "Interviews\nToday",
-                            value = adminDash.interviewsCount.toString(),
-                            icon = Icons.Default.CalendarMonth,
+                            title = "Feedback\nReceived",
+                            value = adminDash.feedbackReceived.toString(),
+                            icon = Icons.Default.ChatBubbleOutline,
                             iconBg = OrangeSoft,
                             iconTint = OrangeAccent,
                             modifier = Modifier.weight(1f),
-                            onClick = { onTabSelected(BottomNavTab.INTERVIEWS) }
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        KpiStatCard(
-                            title = "Selected\nCandidates",
-                            value = adminDash.selectedCount.toString(),
-                            icon = Icons.Default.CheckCircle,
-                            iconBg = GreenSoft,
-                            iconTint = GreenAccent,
-                            modifier = Modifier.weight(1f)
-                        )
-                        KpiStatCard(
-                            title = "Feedback\nPending",
-                            value = adminDash.feedbackPending.toString(),
-                            icon = Icons.Default.Feedback,
-                            iconBg = RedSoft,
-                            iconTint = RedAccent,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onTabSelected(BottomNavTab.INTERVIEWS) }
+                            onClick = { onTabSelected(BottomNavTab.CALLS) }
                         )
                     }
                 }
@@ -822,7 +725,7 @@ fun AdminDashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    text = "Calls",
+                                    text = "Calls Today",
                                     color = TextSecondary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -830,7 +733,7 @@ fun AdminDashboardScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 Text(
-                                    text = "Interviews",
+                                    text = "Total Calls",
                                     color = TextSecondary,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -874,7 +777,7 @@ fun AdminDashboardScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
-                                        text = row.interviewsCount.toString(),
+                                        text = row.totalCallsCount.toString(),
                                         color = TextPrimary,
                                         fontSize = 13.sp,
                                         textAlign = TextAlign.Center,
@@ -912,7 +815,7 @@ fun AdminDashboardScreen(
                 item {
                     EmptyStateCard(
                         title = "No placement details shared yet",
-                        subtitle = "Student details, interview call counts, and company feedback shared by coordinators appear here live."
+                        subtitle = "Student details, call counts, and company feedback shared by coordinators appear here live."
                     )
                 }
             } else {
@@ -1017,7 +920,7 @@ fun AdminDashboardScreen(
                                                     color = BlueSoft
                                                 ) {
                                                     Text(
-                                                        text = "${stu.callsCount} Calls • ${stu.interviewsCount} Interviews",
+                                                        text = "${stu.callsCount} Calls",
                                                         color = BlueAccent,
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.SemiBold,
@@ -1028,7 +931,7 @@ fun AdminDashboardScreen(
 
                                             if (stu.companies.isEmpty()) {
                                                 Text(
-                                                    text = "No company calls or interviews recorded yet.",
+                                                    text = "No company calls recorded yet.",
                                                     color = TextMuted,
                                                     fontSize = 11.sp
                                                 )
@@ -1061,14 +964,13 @@ fun AdminDashboardScreen(
                                                                     )
                                                                 }
                                                                 Text(
-                                                                    text = comp.statusLabel,
-                                                                    color = IndigoPrimary,
-                                                                    fontSize = 11.sp,
-                                                                    fontWeight = FontWeight.SemiBold
+                                                                    text = comp.dateTime,
+                                                                    color = TextSecondary,
+                                                                    fontSize = 11.sp
                                                                 )
                                                             }
                                                             Text(
-                                                                text = "${comp.roleTitle} • ${comp.dateTime}",
+                                                                text = comp.roleTitle,
                                                                 color = TextSecondary,
                                                                 fontSize = 11.sp
                                                             )

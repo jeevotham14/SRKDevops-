@@ -14,7 +14,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Groups
@@ -62,7 +61,6 @@ import com.srkdevops.placementtracker.ui.screens.AdminDashboardScreen
 import com.srkdevops.placementtracker.ui.screens.CompanyCallsScreen
 import com.srkdevops.placementtracker.ui.screens.CoordinatorDashboardScreen
 import com.srkdevops.placementtracker.ui.screens.HrContactsScreen
-import com.srkdevops.placementtracker.ui.screens.InterviewsScreen
 import com.srkdevops.placementtracker.ui.screens.LoginScreen
 import com.srkdevops.placementtracker.ui.screens.RegisterScreen
 import com.srkdevops.placementtracker.ui.screens.StudentDetailScreen
@@ -88,7 +86,6 @@ object Routes {
     const val STUDENT_DETAIL = "student_detail/{studentId}"
     const val CALLS = "calls"
     const val ADD_COMPANY_CALL = "add_company_call?callId={callId}&studentId={studentId}"
-    const val INTERVIEWS = "interviews"
     const val HR_CONTACTS = "hr_contacts"
     const val ADD_HR_CONTACT = "add_hr_contact?hrId={hrId}"
     const val TEAM_CHAT = "team_chat"
@@ -163,7 +160,6 @@ fun PlacementApp() {
             BottomNavTab.HOME -> homeRouteForCurrentUser()
             BottomNavTab.STUDENTS -> Routes.STUDENTS
             BottomNavTab.CALLS -> Routes.CALLS
-            BottomNavTab.INTERVIEWS -> Routes.INTERVIEWS
             BottomNavTab.HR -> Routes.HR_CONTACTS
             BottomNavTab.CHAT -> Routes.TEAM_CHAT
         }
@@ -259,17 +255,6 @@ fun PlacementApp() {
                     onClick = {
                         scope.launch { drawerState.close() }
                         navController.navigate(Routes.CALLS)
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-
-                NavigationDrawerItem(
-                    label = { Text("Interviews") },
-                    icon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
-                    selected = currentRoute == Routes.INTERVIEWS,
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        navController.navigate(Routes.INTERVIEWS)
                     },
                     modifier = Modifier.padding(horizontal = 12.dp)
                 )
@@ -406,7 +391,7 @@ fun PlacementApp() {
                         state = appState,
                         onMenuClick = { scope.launch { drawerState.open() } },
                         onNotificationClick = {
-                            showMessage("${appState.interviews.size} interviews & ${appState.companyCalls.size} calls synced")
+                            showMessage("${appState.companyCalls.size} company calls & ${appState.hrContacts.size} HR contacts synced")
                         },
                         onTabSelected = ::navigateFromBottomTab,
                         onStudentClick = { id -> navController.navigate(Routes.studentDetail(id)) },
@@ -431,7 +416,7 @@ fun PlacementApp() {
                             state = appState,
                             onMenuClick = { scope.launch { drawerState.open() } },
                             onNotificationClick = {
-                                showMessage("${appState.adminDashboard.feedbackPending} feedbacks pending")
+                                showMessage("${appState.adminDashboard.companyCalls} calls today • ${appState.adminDashboard.feedbackReceived} feedbacks")
                             },
                             onTabSelected = ::navigateFromBottomTab,
                             onSwitchToCoordinatorView = {
@@ -504,15 +489,6 @@ fun PlacementApp() {
                             navController.popBackStack()
                             showMessage(msg)
                         }
-                    )
-                }
-
-                composable(Routes.INTERVIEWS) {
-                    InterviewsScreen(
-                        state = appState,
-                        onBackClick = ::navigateToHome,
-                        onTabSelected = ::navigateFromBottomTab,
-                        onMessage = ::showMessage
                     )
                 }
 

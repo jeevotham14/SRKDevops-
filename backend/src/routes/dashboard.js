@@ -4,21 +4,8 @@ const { requireAuth, requireRole } = require("../middleware/auth");
 
 const router = express.Router();
 
-function buildCompanyFeedbackMap(callRows, interviewRows) {
+function buildCompanyFeedbackMap(callRows) {
   const byStudent = new Map();
-
-  for (const iv of interviewRows) {
-    if (!byStudent.has(iv.student_id)) byStudent.set(iv.student_id, []);
-    byStudent.get(iv.student_id).push({
-      kind: "INTERVIEW",
-      sourceId: iv.id,
-      companyName: iv.company_name,
-      roleTitle: iv.role_title,
-      dateTime: iv.interview_datetime,
-      status: iv.status,
-      feedback: iv.feedback || ""
-    });
-  }
 
   for (const cc of callRows) {
     if (!byStudent.has(cc.student_id)) byStudent.set(cc.student_id, []);
@@ -58,23 +45,6 @@ router.get("/coordinator", requireAuth, async (req, res) => {
       studentParams
     );
 
-    const [[interviewTodayRow]] = await pool.query(
-      `SELECT COUNT(*) AS cnt
-       FROM interviews
-       WHERE ${studentFilter}
-         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())`,
-      studentParams
-    );
-
-    const [[interviewFeedbackTodayRow]] = await pool.query(
-      `SELECT COUNT(*) AS cnt
-       FROM interviews
-       WHERE ${studentFilter}
-         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())
-         AND (TRIM(COALESCE(feedback, '')) <> '' OR status IN ('COMPLETED', 'SELECTED'))`,
-      studentParams
-    );
-
     const [[callFeedbackTodayRow]] = await pool.query(
       `SELECT COUNT(*) AS cnt
        FROM company_calls
@@ -84,11 +54,15 @@ router.get("/coordinator", requireAuth, async (req, res) => {
       studentParams
     );
 
+    const [[hrCountRow]] = await pool.query(
+      "SELECT COUNT(*) AS cnt FROM hr_contacts WHERE admin_id = ?",
+      [adminId]
+    );
+
     const [updates] = await pool.query(
       `SELECT s.id, s.name, s.track, s.phone, s.email, s.placement_status, s.managed_by_name,
               DATE_FORMAT(s.updated_at, '%d %b %Y, %h:%i %p') AS shared_date,
-              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id AND DATE(cc.created_at) = CURDATE()) AS callsCount,
-              (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id AND (DATE(iv.created_at) = CURDATE() OR DATE(iv.updated_at) = CURDATE())) AS interviewsCount
+              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id AND DATE(cc.created_at) = CURDATE()) AS callsCount
        FROM students s
        WHERE ${isCoord ? "s.admin_id = ? AND s.coordinator_id = ?" : "s.admin_id = ?"}
        ORDER BY s.updated_at DESC
@@ -104,21 +78,13 @@ router.get("/coordinator", requireAuth, async (req, res) => {
       studentParams
     );
 
-    const [interviewRows] = await pool.query(
-      `SELECT id, student_id, company_name, role_title, interview_datetime, status, feedback
-       FROM interviews
-       WHERE ${studentFilter}
-       ORDER BY updated_at DESC`,
-      studentParams
-    );
-
-    const companyMap = buildCompanyFeedbackMap(callRows, interviewRows);
+    const companyMap = buildCompanyFeedbackMap(callRows);
 
     return res.json({
       assignedStudents: Number(studentCountRow.cnt),
       companyCalls: Number(callTodayRow.cnt),
-      interviewsCount: Number(interviewTodayRow.cnt),
-      feedbackReceived: Number(interviewFeedbackTodayRow.cnt) + Number(callFeedbackTodayRow.cnt),
+      feedbackReceived: Number(callFeedbackTodayRow.cnt),
+      hrContactsCount: Number(hrCountRow.cnt),
       updates: updates.map((u) => ({
         id: u.id,
         name: u.name,
@@ -129,7 +95,6 @@ router.get("/coordinator", requireAuth, async (req, res) => {
         managedByName: u.managed_by_name,
         sharedDate: u.shared_date,
         callsCount: Number(u.callsCount),
-        interviewsCount: Number(u.interviewsCount),
         companies: companyMap.get(u.id) || []
       }))
     });
@@ -160,18 +125,12 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       "SELECT COUNT(*) AS cnt FROM company_calls WHERE admin_id = ? AND DATE(created_at) = CURDATE()",
       [adminId]
     );
-    const [[interviewsToday]] = await pool.query(
+    const [[feedbackToday]] = await pool.query(
       `SELECT COUNT(*) AS cnt
-       FROM interviews
-       WHERE admin_id = ? AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())`,
-      [adminId]
-    );
-    const [[selectedCount]] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM interviews WHERE admin_id = ? AND status = 'SELECTED'",
-      [adminId]
-    );
-    const [[feedbackPending]] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM interviews WHERE admin_id = ? AND status = 'FEEDBACK_PENDING'",
+       FROM company_calls
+       WHERE admin_id = ?
+         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())
+         AND TRIM(COALESCE(remarks, '')) <> ''`,
       [adminId]
     );
 
@@ -179,7 +138,7 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       `SELECT c.id, c.name, c.email, c.phone,
               (SELECT COUNT(*) FROM students s WHERE s.coordinator_id = c.id) AS studentsCount,
               (SELECT COUNT(*) FROM company_calls cc WHERE cc.coordinator_id = c.id AND DATE(cc.created_at) = CURDATE()) AS callsCount,
-              (SELECT COUNT(*) FROM interviews iv WHERE iv.coordinator_id = c.id AND (DATE(iv.created_at) = CURDATE() OR DATE(iv.updated_at) = CURDATE())) AS interviewsCount
+              (SELECT COUNT(*) FROM company_calls cc WHERE cc.coordinator_id = c.id) AS totalCallsCount
        FROM coordinators c
        WHERE c.admin_id = ?
        ORDER BY c.created_at DESC`,
@@ -189,8 +148,7 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
     const [studentRows] = await pool.query(
       `SELECT s.id, s.coordinator_id, s.managed_by_name, s.name, s.track, s.phone, s.email, s.placement_status,
               DATE_FORMAT(s.updated_at, '%d %b %Y, %h:%i %p') AS shared_date,
-              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id) AS callsCount,
-              (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id) AS interviewsCount
+              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id) AS callsCount
        FROM students s
        WHERE s.admin_id = ?
        ORDER BY s.updated_at DESC`,
@@ -205,15 +163,7 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       [adminId]
     );
 
-    const [interviewRows] = await pool.query(
-      `SELECT id, student_id, company_name, role_title, interview_datetime, status, feedback
-       FROM interviews
-       WHERE admin_id = ?
-       ORDER BY updated_at DESC`,
-      [adminId]
-    );
-
-    const companyMap = buildCompanyFeedbackMap(callRows, interviewRows);
+    const companyMap = buildCompanyFeedbackMap(callRows);
 
     const mapStudentDetail = (s) => ({
       id: s.id,
@@ -224,7 +174,6 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       placementStatus: s.placement_status,
       sharedDate: s.shared_date,
       callsCount: Number(s.callsCount),
-      interviewsCount: Number(s.interviewsCount),
       companies: companyMap.get(s.id) || []
     });
 
@@ -257,9 +206,7 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       totalStudents: Number(totalStudents.cnt),
       coordinatorsCount: Number(totalCoordinators.cnt),
       companyCalls: Number(callsToday.cnt),
-      interviewsCount: Number(interviewsToday.cnt),
-      selectedCount: Number(selectedCount.cnt),
-      feedbackPending: Number(feedbackPending.cnt),
+      feedbackReceived: Number(feedbackToday.cnt),
       coordinatorPerformance: coordinatorRows.map((c) => ({
         id: c.id,
         name: c.name,
@@ -267,7 +214,7 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
         phone: c.phone,
         studentsCount: Number(c.studentsCount),
         callsCount: Number(c.callsCount),
-        interviewsCount: Number(c.interviewsCount)
+        totalCallsCount: Number(c.totalCallsCount)
       })),
       coordinatorDetails
     });
