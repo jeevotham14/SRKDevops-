@@ -55,11 +55,14 @@ class PlacementAppState(
     val voiceCallParticipants = mutableStateListOf<VoiceParticipant>()
     val notifications = mutableStateListOf<NotificationItem>()
 
-    var lastSeenNotificationMs by mutableStateOf(sessionStore.getLastSeenNotificationMs())
+    var seenNotificationIds by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    val unseenNotifications: List<NotificationItem>
+        get() = notifications.filter { it.id !in seenNotificationIds }
+
     val unreadNotificationsCount: Int
-        get() = notifications.count { it.timestampMs > lastSeenNotificationMs }
+        get() = unseenNotifications.size
 
     var isVoiceCallActive by mutableStateOf(false)
         private set
@@ -101,6 +104,7 @@ class PlacementAppState(
             val res = api.get("/api/auth/me")
             val user = parseUser(res.getJSONObject("user"))
             currentUser = user
+            loadSeenNotificationsForUser(user)
             connectRealtime(token)
             refreshAll()
             user
@@ -125,6 +129,7 @@ class PlacementAppState(
             val user = parseUser(res.getJSONObject("user"))
             sessionStore.saveToken(token)
             currentUser = user
+            loadSeenNotificationsForUser(user)
             connectRealtime(token)
             refreshAll()
             return user
@@ -158,6 +163,7 @@ class PlacementAppState(
             val user = parseUser(res.getJSONObject("user"))
             sessionStore.saveToken(token)
             currentUser = user
+            loadSeenNotificationsForUser(user)
             connectRealtime(token)
             refreshAll()
             return user
@@ -182,15 +188,23 @@ class PlacementAppState(
         chatMessages.clear()
         voiceCallParticipants.clear()
         notifications.clear()
+        seenNotificationIds = emptySet()
         isVoiceCallActive = false
     }
 
+    private fun userNotifKey(user: UserProfile): String = "${user.role.apiValue}_${user.id}"
+
+    private fun loadSeenNotificationsForUser(user: UserProfile) {
+        seenNotificationIds = sessionStore.getSeenNotificationIds(userNotifKey(user))
+    }
+
     fun markNotificationsSeen() {
-        val newest = notifications.maxOfOrNull { it.timestampMs } ?: System.currentTimeMillis()
-        if (newest > lastSeenNotificationMs) {
-            lastSeenNotificationMs = newest
-            sessionStore.saveLastSeenNotificationMs(newest)
-        }
+        val user = currentUser ?: return
+        val currentIds = notifications.map { it.id }.filter { it.isNotBlank() }
+        if (currentIds.isEmpty()) return
+        val updated = (seenNotificationIds + currentIds).toList().takeLast(200).toSet()
+        seenNotificationIds = updated
+        sessionStore.saveSeenNotificationIds(userNotifKey(user), updated)
     }
 
     fun joinVoiceCall(): Boolean {

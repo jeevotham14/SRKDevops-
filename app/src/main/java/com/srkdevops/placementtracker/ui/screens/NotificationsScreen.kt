@@ -66,7 +66,8 @@ import com.srkdevops.placementtracker.ui.theme.TextSecondary
 import kotlinx.coroutines.launch
 
 /**
- * Dedicated Notifications page showing live updated data from MySQL + WebSockets.
+ * Dedicated Notifications page showing ONLY unseen/new updates.
+ * Once viewed on this visit, seen items are hidden on subsequent visits until new updates arrive.
  */
 @Composable
 fun NotificationsScreen(
@@ -80,14 +81,18 @@ fun NotificationsScreen(
     val scope = rememberCoroutineScope()
     val filters = listOf("All", "Today", "Calls & Feedback", "HR & Chat")
     var selectedFilter by remember { mutableStateOf("All") }
-    val seenCutoff = remember { state.lastSeenNotificationMs }
+
+    // Capture what was already seen BEFORE this visit so current new notifications remain visible
+    // during this visit, while the bell badge clears immediately and won't re-show them next visit.
+    val previouslySeenIds = remember { state.seenNotificationIds.toSet() }
 
     LaunchedEffect(Unit) {
         runCatching { state.fetchNotifications() }
             .onSuccess { state.markNotificationsSeen() }
     }
 
-    val filtered = state.notifications.filter { item ->
+    val visibleNewNotifications = state.notifications.filter { it.id !in previouslySeenIds }
+    val filtered = visibleNewNotifications.filter { item ->
         when (selectedFilter) {
             "Today" -> item.isToday
             "Calls & Feedback" -> item.category == "CALL" || item.category == "FEEDBACK" || item.category == "STUDENT"
@@ -100,7 +105,7 @@ fun NotificationsScreen(
         containerColor = AppBackground,
         topBar = {
             PageHeader(
-                title = "Notifications (${state.notifications.size})",
+                title = "Notifications (${visibleNewNotifications.size})",
                 onBackClick = onBackClick,
                 actionLabel = "Refresh",
                 onActionClick = {
@@ -109,7 +114,7 @@ fun NotificationsScreen(
                             state.refreshAll()
                             state.markNotificationsSeen()
                         }.onSuccess {
-                            onMessage("Latest updates synced")
+                            onMessage("Checked for new updates")
                         }.onFailure {
                             onMessage(it.message ?: "Failed to refresh")
                         }
@@ -164,8 +169,8 @@ fun NotificationsScreen(
             if (filtered.isEmpty()) {
                 Box(modifier = Modifier.padding(16.dp)) {
                     EmptyStateCard(
-                        title = "No updates in $selectedFilter",
-                        subtitle = "New and updated student details, calls, feedback, HR contacts, and chat messages appear here live."
+                        title = "No new notifications",
+                        subtitle = "You're all caught up. New updates to students, calls, feedback, HR contacts, or chat will appear here."
                     )
                 }
             } else {
@@ -177,7 +182,6 @@ fun NotificationsScreen(
                     items(filtered, key = { it.id }) { item ->
                         NotificationCard(
                             item = item,
-                            isNew = item.timestampMs > seenCutoff,
                             onClick = {
                                 when (item.category) {
                                     "CALL", "FEEDBACK", "STUDENT" -> {
@@ -198,7 +202,6 @@ fun NotificationsScreen(
 @Composable
 private fun NotificationCard(
     item: NotificationItem,
-    isNew: Boolean,
     onClick: () -> Unit
 ) {
     val (icon, bg, tint) = when (item.category) {
@@ -216,7 +219,7 @@ private fun NotificationCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = CardWhite,
-        border = BorderStroke(1.dp, if (isNew) IndigoPrimary.copy(alpha = 0.45f) else CardBorder),
+        border = BorderStroke(1.dp, IndigoPrimary.copy(alpha = 0.45f)),
         shadowElevation = 1.dp
     ) {
         Row(
@@ -263,19 +266,17 @@ private fun NotificationCard(
                             fontWeight = FontWeight.Bold
                         )
                     }
-                    if (isNew) {
-                        Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = PurpleSoft
-                        ) {
-                            Text(
-                                text = "NEW",
-                                color = IndigoPrimary,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = PurpleSoft
+                    ) {
+                        Text(
+                            text = "NEW",
+                            color = IndigoPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
                     }
                 }
 
