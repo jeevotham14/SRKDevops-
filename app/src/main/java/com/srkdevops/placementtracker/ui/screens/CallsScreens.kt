@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -57,6 +58,7 @@ import com.srkdevops.placementtracker.ui.theme.CardWhite
 import com.srkdevops.placementtracker.ui.theme.GreenAccent
 import com.srkdevops.placementtracker.ui.theme.GreenSoft
 import com.srkdevops.placementtracker.ui.theme.IndigoPrimary
+import com.srkdevops.placementtracker.ui.theme.LavenderInfoBg
 import com.srkdevops.placementtracker.ui.theme.RedAccent
 import com.srkdevops.placementtracker.ui.theme.RedSoft
 import com.srkdevops.placementtracker.ui.theme.TextPrimary
@@ -356,6 +358,30 @@ fun AddEditCompanyCallScreen(
                             placeholder = "hr@company.com",
                             keyboardType = KeyboardType.Email
                         )
+
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = LavenderInfoBg,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = IndigoPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "HR details entered here will also automatically add/update in the HR Contacts section.",
+                                    color = IndigoPrimary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
 
                         LabeledFormField(
                             label = "Call Date & Time",
