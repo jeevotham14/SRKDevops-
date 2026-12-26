@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.srkdevops.placementtracker.ui.components.CompanyBadge
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
+import com.srkdevops.placementtracker.ui.components.FeedbackDot
 import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.LabeledFormField
 import com.srkdevops.placementtracker.ui.components.PageHeader
@@ -151,12 +152,16 @@ fun CompanyCallsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = call.companyName,
-                                            color = TextPrimary,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            FeedbackDot(feedback = call.remarks, size = 8.dp)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = call.companyName,
+                                                color = TextPrimary,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Box(
                                                 modifier = Modifier

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.srkdevops.placementtracker.ui.components.CompanyBadge
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
+import com.srkdevops.placementtracker.ui.components.FeedbackDot
 import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.PageHeader
 import com.srkdevops.placementtracker.ui.components.PlacementBottomNavFooter
@@ -185,12 +186,16 @@ fun InterviewsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = interview.companyName,
-                                            color = TextPrimary,
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            FeedbackDot(feedback = interview.feedback, size = 8.dp)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = interview.companyName,
+                                                color = TextPrimary,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                         StatusPill(status = interview.status)
                                     }
                                     Spacer(modifier = Modifier.height(3.dp))

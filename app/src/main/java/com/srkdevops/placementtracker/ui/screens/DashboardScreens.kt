@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.srkdevops.placementtracker.ui.components.DashboardHeader
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
+import com.srkdevops.placementtracker.ui.components.FeedbackDot
 import com.srkdevops.placementtracker.ui.components.KpiStatCard
 import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.PlacementBottomNavFooter
@@ -279,11 +280,8 @@ fun CoordinatorDashboardScreen(
                                     .clickable { onStudentClick(student.id) },
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(9.dp)
-                                        .clip(CircleShape)
-                                        .background(OnlineDotGreen)
+                                FeedbackDot(
+                                    feedback = student.companies.firstOrNull()?.feedback.orEmpty()
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -329,6 +327,8 @@ fun CoordinatorDashboardScreen(
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    FeedbackDot(feedback = company.feedback, size = 8.dp)
+                                                    Spacer(modifier = Modifier.width(6.dp))
                                                     Text(
                                                         text = company.companyName,
                                                         color = TextPrimary,
@@ -1028,12 +1028,16 @@ fun AdminDashboardScreen(
                                                                 horizontalArrangement = Arrangement.SpaceBetween,
                                                                 verticalAlignment = Alignment.CenterVertically
                                                             ) {
-                                                                Text(
-                                                                    text = comp.companyName,
-                                                                    color = TextPrimary,
-                                                                    fontSize = 13.sp,
-                                                                    fontWeight = FontWeight.Bold
-                                                                )
+                                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                                    FeedbackDot(feedback = comp.feedback, size = 9.dp)
+                                                                    Spacer(modifier = Modifier.width(7.dp))
+                                                                    Text(
+                                                                        text = comp.companyName,
+                                                                        color = TextPrimary,
+                                                                        fontSize = 13.sp,
+                                                                        fontWeight = FontWeight.Bold
+                                                                    )
+                                                                }
                                                                 Text(
                                                                     text = comp.statusLabel,
                                                                     color = IndigoPrimary,

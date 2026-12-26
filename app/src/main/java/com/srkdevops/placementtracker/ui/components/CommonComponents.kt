@@ -441,6 +441,58 @@ fun LabeledDropdownField(
 }
 
 @Composable
+fun FeedbackDot(
+    feedback: String,
+    size: Dp = 9.dp,
+    modifier: Modifier = Modifier
+) {
+    val dotColor = feedbackDotColor(feedback)
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(dotColor)
+    )
+}
+
+fun feedbackDotColor(feedback: String): Color {
+    val text = feedback.trim().lowercase()
+    if (text.isEmpty()) return BlueAccent
+
+    val negativeKeywords = listOf(
+        "negative",
+        "not positive",
+        "reject",
+        "failed",
+        "fail",
+        "not selected",
+        "declined",
+        "dropped",
+        "poor"
+    )
+    if (negativeKeywords.any { text.contains(it) }) {
+        return RedAccent
+    }
+
+    val positiveKeywords = listOf(
+        "positive",
+        "selected",
+        "cleared",
+        "passed",
+        "offer",
+        "hired",
+        "shortlisted",
+        "strong",
+        "good"
+    )
+    if (positiveKeywords.any { text.contains(it) }) {
+        return GreenAccent
+    }
+
+    return BlueAccent
+}
+
+@Composable
 fun InitialAvatar(
     initials: String,
     bgColor: Color,

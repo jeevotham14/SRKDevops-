@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.srkdevops.placementtracker.ui.components.EmptyStateCard
+import com.srkdevops.placementtracker.ui.components.FeedbackDot
 import com.srkdevops.placementtracker.ui.components.InitialAvatar
 import com.srkdevops.placementtracker.ui.components.LabeledDropdownField
 import com.srkdevops.placementtracker.ui.components.PageHeader
@@ -467,6 +468,8 @@ fun StudentDetailScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FeedbackDot(feedback = activity.notes, size = 8.dp)
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
                                         text = "${activity.companyName} – ${if (isCall) "Call" else "Interview"}",
                                         color = TextPrimary,
