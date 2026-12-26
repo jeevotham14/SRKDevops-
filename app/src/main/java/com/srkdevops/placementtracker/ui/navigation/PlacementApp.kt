@@ -115,17 +115,7 @@ fun PlacementApp() {
     var authError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
-        val restoredUser = appState.restoreSessionIfPresent()
-        if (restoredUser != null) {
-            val startRoute = if (restoredUser.role == UserRole.ADMIN) {
-                Routes.ADMIN_DASHBOARD
-            } else {
-                Routes.COORDINATOR_DASHBOARD
-            }
-            navController.navigate(startRoute) {
-                popUpTo(0) { inclusive = true }
-            }
-        }
+        appState.restoreSessionIfPresent()
     }
 
     if (appState.isRestoringSession) {
@@ -326,9 +316,16 @@ fun PlacementApp() {
         }
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            val initialRoute = remember(appState.isRestoringSession) {
+                when (currentUser?.role) {
+                    UserRole.ADMIN -> Routes.ADMIN_DASHBOARD
+                    UserRole.COORDINATOR -> Routes.COORDINATOR_DASHBOARD
+                    null -> Routes.LOGIN
+                }
+            }
             NavHost(
                 navController = navController,
-                startDestination = Routes.LOGIN
+                startDestination = initialRoute
             ) {
                 composable(Routes.LOGIN) {
                     LoginScreen(
