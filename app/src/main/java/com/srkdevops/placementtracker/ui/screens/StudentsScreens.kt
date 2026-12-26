@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -152,6 +153,7 @@ fun StudentsScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 86.dp)
                                 .clickable { onStudentClick(student.id) },
                             shape = RoundedCornerShape(16.dp),
                             color = CardWhite,
@@ -730,7 +732,7 @@ private fun MiniStatCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.height(94.dp),
         shape = RoundedCornerShape(12.dp),
         color = CardWhite,
         border = BorderStroke(1.dp, CardBorder)

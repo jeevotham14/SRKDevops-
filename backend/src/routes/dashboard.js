@@ -37,6 +37,7 @@ function buildCompanyFeedbackMap(callRows, interviewRows) {
 }
 
 // Accessible by both Coordinator and Admin (Admin gets coordinator operational view too)
+// Daily counters reset automatically each fresh day (DATE(...) = CURDATE()).
 router.get("/coordinator", requireAuth, async (req, res) => {
   try {
     const adminId = req.user.adminId;
@@ -50,30 +51,48 @@ router.get("/coordinator", requireAuth, async (req, res) => {
       studentParams
     );
 
-    const [[callCountRow]] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM company_calls WHERE ${studentFilter}`,
+    const [[callTodayRow]] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM company_calls
+       WHERE ${studentFilter} AND DATE(created_at) = CURDATE()`,
       studentParams
     );
 
-    const [[interviewCountRow]] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM interviews WHERE ${studentFilter}`,
+    const [[interviewTodayRow]] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM interviews
+       WHERE ${studentFilter}
+         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())`,
       studentParams
     );
 
-    const [[feedbackCountRow]] = await pool.query(
-      `SELECT COUNT(*) AS cnt FROM interviews WHERE ${studentFilter} AND status IN ('COMPLETED', 'SELECTED')`,
+    const [[interviewFeedbackTodayRow]] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM interviews
+       WHERE ${studentFilter}
+         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())
+         AND (TRIM(COALESCE(feedback, '')) <> '' OR status IN ('COMPLETED', 'SELECTED'))`,
+      studentParams
+    );
+
+    const [[callFeedbackTodayRow]] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM company_calls
+       WHERE ${studentFilter}
+         AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())
+         AND TRIM(COALESCE(remarks, '')) <> ''`,
       studentParams
     );
 
     const [updates] = await pool.query(
       `SELECT s.id, s.name, s.track, s.phone, s.email, s.placement_status, s.managed_by_name,
               DATE_FORMAT(s.updated_at, '%d %b %Y, %h:%i %p') AS shared_date,
-              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id) AS callsCount,
-              (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id) AS interviewsCount
+              (SELECT COUNT(*) FROM company_calls cc WHERE cc.student_id = s.id AND DATE(cc.created_at) = CURDATE()) AS callsCount,
+              (SELECT COUNT(*) FROM interviews iv WHERE iv.student_id = s.id AND (DATE(iv.created_at) = CURDATE() OR DATE(iv.updated_at) = CURDATE())) AS interviewsCount
        FROM students s
        WHERE ${isCoord ? "s.admin_id = ? AND s.coordinator_id = ?" : "s.admin_id = ?"}
        ORDER BY s.updated_at DESC
-       LIMIT 20`,
+       LIMIT 25`,
       studentParams
     );
 
@@ -97,9 +116,9 @@ router.get("/coordinator", requireAuth, async (req, res) => {
 
     return res.json({
       assignedStudents: Number(studentCountRow.cnt),
-      companyCalls: Number(callCountRow.cnt),
-      interviewsCount: Number(interviewCountRow.cnt),
-      feedbackReceived: Number(feedbackCountRow.cnt),
+      companyCalls: Number(callTodayRow.cnt),
+      interviewsCount: Number(interviewTodayRow.cnt),
+      feedbackReceived: Number(interviewFeedbackTodayRow.cnt) + Number(callFeedbackTodayRow.cnt),
       updates: updates.map((u) => ({
         id: u.id,
         name: u.name,
@@ -137,12 +156,14 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       "SELECT COUNT(*) AS cnt FROM coordinators WHERE admin_id = ?",
       [adminId]
     );
-    const [[totalCalls]] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM company_calls WHERE admin_id = ?",
+    const [[callsToday]] = await pool.query(
+      "SELECT COUNT(*) AS cnt FROM company_calls WHERE admin_id = ? AND DATE(created_at) = CURDATE()",
       [adminId]
     );
-    const [[totalInterviews]] = await pool.query(
-      "SELECT COUNT(*) AS cnt FROM interviews WHERE admin_id = ?",
+    const [[interviewsToday]] = await pool.query(
+      `SELECT COUNT(*) AS cnt
+       FROM interviews
+       WHERE admin_id = ? AND (DATE(created_at) = CURDATE() OR DATE(updated_at) = CURDATE())`,
       [adminId]
     );
     const [[selectedCount]] = await pool.query(
@@ -157,8 +178,8 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
     const [coordinatorRows] = await pool.query(
       `SELECT c.id, c.name, c.email, c.phone,
               (SELECT COUNT(*) FROM students s WHERE s.coordinator_id = c.id) AS studentsCount,
-              (SELECT COUNT(*) FROM company_calls cc WHERE cc.coordinator_id = c.id) AS callsCount,
-              (SELECT COUNT(*) FROM interviews iv WHERE iv.coordinator_id = c.id) AS interviewsCount
+              (SELECT COUNT(*) FROM company_calls cc WHERE cc.coordinator_id = c.id AND DATE(cc.created_at) = CURDATE()) AS callsCount,
+              (SELECT COUNT(*) FROM interviews iv WHERE iv.coordinator_id = c.id AND (DATE(iv.created_at) = CURDATE() OR DATE(iv.updated_at) = CURDATE())) AS interviewsCount
        FROM coordinators c
        WHERE c.admin_id = ?
        ORDER BY c.created_at DESC`,
@@ -235,8 +256,8 @@ router.get("/admin", requireAuth, requireRole(["ADMIN"]), async (req, res) => {
       adminCode: adminInfo?.admin_code || "",
       totalStudents: Number(totalStudents.cnt),
       coordinatorsCount: Number(totalCoordinators.cnt),
-      companyCalls: Number(totalCalls.cnt),
-      interviewsCount: Number(totalInterviews.cnt),
+      companyCalls: Number(callsToday.cnt),
+      interviewsCount: Number(interviewsToday.cnt),
       selectedCount: Number(selectedCount.cnt),
       feedbackPending: Number(feedbackPending.cnt),
       coordinatorPerformance: coordinatorRows.map((c) => ({

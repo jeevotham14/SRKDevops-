@@ -6,6 +6,15 @@ const { broadcastToAdminTeam } = require("../realtime");
 
 const router = express.Router();
 
+function getPresentDatePrefix() {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  }).format(new Date());
+}
+
 async function syncHrContactFromCall(conn, user, callData, previousHrPhone = null) {
   const { companyName, hrName, hrPhone, hrEmail } = callData;
   const lookupPhones = previousHrPhone && previousHrPhone !== hrPhone
@@ -95,6 +104,12 @@ router.post("/", requireAuth, requireRole(["COORDINATOR"]), async (req, res) => 
   }
 
   const { studentId, companyName, hrName, hrPhone, hrEmail, callDateTime, remarks } = parsed.data;
+  const presentDatePrefix = getPresentDatePrefix();
+  if (!callDateTime.trim().startsWith(presentDatePrefix)) {
+    return res.status(400).json({
+      error: `Call date must be today's present date (${presentDatePrefix}). Previous or future dates are not allowed.`
+    });
+  }
   const coordinatorId = req.user.role === "COORDINATOR" ? req.user.id : null;
   const conn = await pool.getConnection();
 

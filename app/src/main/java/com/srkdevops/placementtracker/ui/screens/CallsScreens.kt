@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,7 +25,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -134,6 +139,7 @@ fun CompanyCallsScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 92.dp)
                                 .then(if (isCoordinator) Modifier.clickable { onEditCallClick(call.id) } else Modifier),
                             shape = RoundedCornerShape(16.dp),
                             color = CardWhite,
@@ -243,12 +249,33 @@ fun AddEditCompanyCallScreen(
         ?: initialStudentId?.let { sid -> students.find { it.id == sid } }
         ?: students.firstOrNull()
 
+    val presentDateFormatted = remember {
+        SimpleDateFormat("dd MMM yyyy", Locale.ENGLISH).format(Date())
+    }
+    val currentTimeFormatted = remember {
+        SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(Date())
+    }
+    val existingParts = existingCall?.dateTime?.split(",")?.map { it.trim() }
+    val lockedDatePart = if (existingCall != null && !existingParts.isNullOrEmpty()) {
+        existingParts[0]
+    } else {
+        presentDateFormatted
+    }
+    var callTime by remember {
+        mutableStateOf(
+            if (existingCall != null && existingParts != null && existingParts.size > 1) {
+                existingParts[1]
+            } else {
+                currentTimeFormatted
+            }
+        )
+    }
+
     var selectedStudentName by remember { mutableStateOf(defaultStudent?.name ?: "") }
     var companyName by remember { mutableStateOf(existingCall?.companyName ?: "") }
     var hrName by remember { mutableStateOf(existingCall?.hrName ?: "") }
     var hrPhone by remember { mutableStateOf(existingCall?.hrPhone ?: "") }
     var hrEmail by remember { mutableStateOf(existingCall?.hrEmail ?: "") }
-    var callDateTime by remember { mutableStateOf(existingCall?.dateTime ?: "") }
     var remarks by remember { mutableStateOf(existingCall?.remarks ?: "") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
@@ -267,12 +294,13 @@ fun AddEditCompanyCallScreen(
                 enabled = !saving && students.isNotEmpty(),
                 onClick = {
                     val chosenStudent = students.find { it.name == selectedStudentName }
+                    val cleanTime = callTime.trim().ifBlank { currentTimeFormatted }
+                    val finalDateTime = "$lockedDatePart, $cleanTime"
                     when {
                         chosenStudent == null -> errorMsg = "Please add/select a student first."
                         companyName.trim().length < 2 -> errorMsg = "Enter a valid company name."
                         hrName.trim().length < 2 -> errorMsg = "Enter HR name."
                         hrPhone.replace(Regex("[\\s\\-()]"), "").length < 10 -> errorMsg = "Enter a valid 10+ digit HR phone number."
-                        callDateTime.trim().length < 3 -> errorMsg = "Enter call date & time."
                         else -> {
                             errorMsg = null
                             saving = true
@@ -285,7 +313,7 @@ fun AddEditCompanyCallScreen(
                                         hrName = hrName,
                                         hrPhone = hrPhone,
                                         hrEmail = hrEmail,
-                                        callDateTime = callDateTime,
+                                        callDateTime = finalDateTime,
                                         remarks = remarks
                                     )
                                 }.onSuccess {
@@ -392,14 +420,31 @@ fun AddEditCompanyCallScreen(
                             }
                         }
 
-                        LabeledFormField(
-                            label = "Call Date & Time",
-                            required = true,
-                            value = callDateTime,
-                            onValueChange = { callDateTime = it; errorMsg = null },
-                            placeholder = "e.g. 25 Dec 2026, 11:30 AM",
-                            trailingIcon = Icons.Default.CalendarMonth
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                LabeledFormField(
+                                    label = "Call Date (Today)",
+                                    required = true,
+                                    value = lockedDatePart,
+                                    onValueChange = {},
+                                    readOnly = true,
+                                    trailingIcon = Icons.Default.Lock
+                                )
+                            }
+                            Box(modifier = Modifier.weight(1f)) {
+                                LabeledFormField(
+                                    label = "Call Time",
+                                    required = true,
+                                    value = callTime,
+                                    onValueChange = { callTime = it; errorMsg = null },
+                                    placeholder = "e.g. 01:30 PM",
+                                    trailingIcon = Icons.Default.CalendarMonth
+                                )
+                            }
+                        }
 
                         LabeledFormField(
                             label = "Remarks / Discussion",

@@ -30,6 +30,9 @@ import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -176,6 +179,23 @@ fun CoordinatorDashboardScreen(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                             )
                         }
+                    } else {
+                        val todayPill = remember {
+                            SimpleDateFormat("EEE, dd MMM yyyy", Locale.ENGLISH).format(Date())
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = CardWhite,
+                            border = BorderStroke(1.dp, CardBorder)
+                        ) {
+                            Text(
+                                text = todayPill,
+                                color = TextSecondary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -196,7 +216,7 @@ fun CoordinatorDashboardScreen(
                             onClick = { onTabSelected(BottomNavTab.STUDENTS) }
                         )
                         KpiStatCard(
-                            title = "Company\nCalls",
+                            title = "Company\nCalls Today",
                             value = dash.companyCalls.toString(),
                             icon = Icons.Default.Phone,
                             iconBg = GreenSoft,
@@ -211,7 +231,7 @@ fun CoordinatorDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiStatCard(
-                            title = "Interviews",
+                            title = "Interviews\nToday",
                             value = dash.interviewsCount.toString(),
                             icon = Icons.Default.CalendarMonth,
                             iconBg = PurpleSoft,
@@ -292,7 +312,7 @@ fun CoordinatorDashboardScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "${student.track} • ${student.callsCount} Calls • ${student.interviewsCount} Interviews",
+                                        text = "${student.track} • ${student.callsCount} Calls Today • ${student.interviewsCount} Interviews Today",
                                         color = TextSecondary,
                                         fontSize = 12.sp
                                     )
@@ -698,7 +718,7 @@ fun AdminDashboardScreen(
                             onClick = { onTabSelected(BottomNavTab.STUDENTS) }
                         )
                         KpiStatCard(
-                            title = "Coordinators",
+                            title = "Active\nCoordinators",
                             value = adminDash.coordinatorsCount.toString(),
                             icon = Icons.Default.Person,
                             iconBg = PurpleSoft,
@@ -712,7 +732,7 @@ fun AdminDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiStatCard(
-                            title = "Company\nCalls",
+                            title = "Company\nCalls Today",
                             value = adminDash.companyCalls.toString(),
                             icon = Icons.Default.Phone,
                             iconBg = GreenSoft,
@@ -721,7 +741,7 @@ fun AdminDashboardScreen(
                             onClick = { onTabSelected(BottomNavTab.CALLS) }
                         )
                         KpiStatCard(
-                            title = "Interviews",
+                            title = "Interviews\nToday",
                             value = adminDash.interviewsCount.toString(),
                             icon = Icons.Default.CalendarMonth,
                             iconBg = OrangeSoft,
@@ -736,7 +756,7 @@ fun AdminDashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         KpiStatCard(
-                            title = "Selected",
+                            title = "Selected\nCandidates",
                             value = adminDash.selectedCount.toString(),
                             icon = Icons.Default.CheckCircle,
                             iconBg = GreenSoft,

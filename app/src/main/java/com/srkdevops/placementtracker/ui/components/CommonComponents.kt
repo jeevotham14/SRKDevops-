@@ -126,6 +126,7 @@ fun KpiStatCard(
 ) {
     Surface(
         modifier = modifier
+            .height(88.dp)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(16.dp),
         color = CardWhite,
@@ -135,7 +136,7 @@ fun KpiStatCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 14.dp),
+                .padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -153,12 +154,13 @@ fun KpiStatCard(
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
-            Column {
+            Column(verticalArrangement = Arrangement.Center) {
                 Text(
                     text = title,
                     color = TextSecondary,
                     fontSize = 11.sp,
                     lineHeight = 14.sp,
+                    minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -166,7 +168,7 @@ fun KpiStatCard(
                 Text(
                     text = value,
                     color = TextPrimary,
-                    fontSize = 22.sp,
+                    fontSize = 21.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -308,6 +310,7 @@ fun LabeledFormField(
     keyboardType: KeyboardType = KeyboardType.Text,
     singleLine: Boolean = true,
     minLines: Int = 1,
+    readOnly: Boolean = false,
     trailingIcon: ImageVector? = null,
     onTrailingClick: (() -> Unit)? = null
 ) {
@@ -330,6 +333,7 @@ fun LabeledFormField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
+            readOnly = readOnly,
             placeholder = {
                 if (placeholder.isNotEmpty()) {
                     Text(placeholder, color = TextMuted, fontSize = 14.sp)
